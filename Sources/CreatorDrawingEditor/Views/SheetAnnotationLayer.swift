@@ -43,7 +43,8 @@ struct SheetAnnotationLayer: Component, Equatable {
                 }
                 if isSelected {
                     let box = frame.insetBy(-1)
-                    Rectangle().strokeBorder(colors.highlight.color, lineWidth: Pixels(1))
+                    // Authored at 0.5 so that under the canvas's scale (0.71 to 1.41) the one-point floor, not the scale, sets the width.
+                    Rectangle().strokeBorder(colors.highlight.color, lineWidth: Pixels(0.5))
                         .frame(width: (box.width * zoom).px, height: (box.height * zoom).px)
                         .offset(x: (box.min.x * zoom).px, y: ((paperHeight - box.max.y) * zoom).px)
                 }

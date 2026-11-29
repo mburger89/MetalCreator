@@ -63,18 +63,18 @@ public struct SheetCanvas: Component {
         colors: DrawingColors
     ) -> [SheetOverCapTexts.Group] {
         var groups: [SheetOverCapTexts.Group] = []
-        func add(_ texts: [SheetText], ink: HexColor, warning: HexColor, opacity: Double = 1) {
+        func add(_ id: String, _ texts: [SheetText], ink: HexColor, warning: HexColor, opacity: Double = 1) {
             let over = SheetTextZoom.overCap(texts, reference: reference)
-            if !over.isEmpty { groups.append(.init(texts: over, ink: ink, warning: warning, opacity: opacity)) }
+            if !over.isEmpty { groups.append(.init(id: id, texts: over, ink: ink, warning: warning, opacity: opacity)) }
         }
-        add(layers.frame.texts, ink: colors.ink, warning: colors.warning)
+        add("frame", layers.frame.texts, ink: colors.ink, warning: colors.warning)
         for view in shown {
             let texts = layers.annotations(of: view.id).texts
             let pending = model.contents[view.id]?.isPending ?? false
-            add(texts.filter { !$0.isNotice }, ink: colors.ink, warning: colors.warning, opacity: pending ? 0.4 : 1)
-            add(texts.filter(\.isNotice), ink: colors.ink, warning: colors.warning)
+            add("\(view.id):text", texts.filter { !$0.isNotice }, ink: colors.ink, warning: colors.warning, opacity: pending ? 0.4 : 1)
+            add("\(view.id):notice", texts.filter(\.isNotice), ink: colors.ink, warning: colors.warning)
         }
-        add(marked, ink: colors.highlight, warning: colors.highlight)
+        add("selection", marked, ink: colors.highlight, warning: colors.highlight)
         return groups
     }
 
@@ -124,8 +124,8 @@ public struct SheetCanvas: Component {
             // unscaled group is larger than the paper and would move the stack's alignment.
             .frame(width: (paper.x * zoom).px, height: (paper.y * zoom).px, alignment: .topLeading)
             .minimumScreenLineWidth(Pixels(1))
-            if !overCap.isEmpty {
-                SheetOverCapTexts(groups: overCap, zoom: zoom, paperHeight: paper.y)
+            ForEach(overCap) { group in
+                SheetOverCapTexts(group: group, zoom: zoom, paperHeight: paper.y)
                     .equatable()
             }
         }
