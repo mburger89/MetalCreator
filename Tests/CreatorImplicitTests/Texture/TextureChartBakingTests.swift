@@ -31,25 +31,7 @@ struct TextureChartBakingTests {
             let outside = Vector3(max(q.x, 0), max(q.y, 0), max(q.z, 0)).length
             return outside + min(max(q.x, max(q.y, q.z)), 0)
         }
-        var pool: [Float] = []
-        pool.reserveCapacity(counts.reduce(1, *) * size * size * size)
-        for bz in 0..<counts[2] {
-            for by in 0..<counts[1] {
-                for bx in 0..<counts[0] {
-                    for z in 0..<size {
-                        for y in 0..<size {
-                            for x in 0..<size {
-                                let index = Vector3(Double(bx * size + x), Double(by * size + y), Double(bz * size + z))
-                                pool.append(Float(distance(low + index * spacing)))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        let blockCount = counts.reduce(1, *)
-        let blocks = DistanceBlocks(origin: low, spacing: spacing, blockCounts: counts, table: (0..<blockCount).map(Int32.init),
-                                    pool: pool, coarse: [Float](repeating: 0, count: blockCount), band: 1000)
+        let blocks = BlocksFixture.make(origin: low, spacing: spacing, blockCounts: counts, distance)
             .timed(0.1, source: BakeSource(solid: solid, tolerance: 0.1))
         return Part(solid: solid, top: top.id, blocks: blocks)
     }
@@ -108,13 +90,20 @@ struct TextureChartBakingTests {
     }
 
     @Test func aBigFaceCoarsensTheChart() async throws {
-        let box = try await part(width: 150, depth: 100, height: 10, spacing: 0.5, margin: 4)
-        let chart = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel)
-        let count = chart.mask.storedBlockCount * 512
-        #expect(count <= TextureChart.maximumSamples && chart.isCoarsened && chart.wantedSpacing == 0.25, "\(count)")
+        let box = try await part(width: 30, depth: 20, height: 6, spacing: 0.5, margin: 4)
+        let cap = 150_000
+        func count(_ chart: TextureChart) -> Int { chart.mask.storedBlockCount * 512 }
+        let chart = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel, maximumSamples: cap)
+        #expect(count(chart) <= cap && chart.isCoarsened && chart.wantedSpacing == 0.25, "\(count(chart))")
         let steps = (log(chart.spacing / 0.25) / log(1.26)).rounded()
         #expect(steps >= 1 && abs(chart.spacing - 0.25 * pow(1.26, steps)) < 1e-9, "spacing \(chart.spacing)")
-        #expect(count > TextureChart.maximumSamples / 4, "the coarsest that fits, not a coarser one: \(count)")
+        // One step finer is over the cap, so this is the least k: a cap just under that count coarsens one step further.
+        let finer = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel,
+                                                     maximumSamples: .max)
+        #expect(finer.spacing == 0.25 && count(finer) > cap)
+        let tighter = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel,
+                                                       maximumSamples: count(chart) - 1)
+        #expect(tighter.spacing > chart.spacing)
     }
 
     @Test func aCancelledBakeStopsAndDoesNotPoisonTheCache() async throws {
@@ -148,6 +137,8 @@ struct TextureChartBakingTests {
         let chart = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel)
         #expect(chart.mask.storedBlockCount * 512 > 8_192)
         let calls = await kernel.operationLog.filter { $0 == "faceTextureSamples" }.count
-        #expect(calls >= 2, "\(calls)")
+        // One probe of the candidates, then a call for each 8,192 stored samples.
+        let projections = (chart.mask.storedBlockCount * 512 + 8_191) / 8_192
+        #expect(projections >= 2 && calls >= 1 + projections, "\(calls) calls, \(projections) projections")
     }
 }

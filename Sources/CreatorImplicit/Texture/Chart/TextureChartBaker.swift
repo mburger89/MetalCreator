@@ -15,13 +15,15 @@ public enum TextureChartBaker {
     public static func bandDepth(forDepth magnitude: Double) -> Double { max(2, magnitude.rounded(.up)) }
 
     /// The chart of `face` on `blocks.source`'s solid for a band of `bandDepth` (R4), over the bake's box.
+    /// - Parameter maximumSamples: the cap on stored samples; only a test passes another.
     /// - Throws: `KernelError.invalidInput` for blocks that were not baked from a solid, `CancellationError`, and anything the kernel
     ///   throws.
-    public static func bake(blocks: DistanceBlocks, face: FaceID, bandDepth: Double, kernel: any Kernel) async throws -> TextureChart {
+    public static func bake(blocks: DistanceBlocks, face: FaceID, bandDepth: Double, kernel: any Kernel,
+                            maximumSamples: Int = TextureChart.maximumSamples) async throws -> TextureChart {
         guard let source = blocks.source else { throw KernelError.invalidInput("These distances were not baked from a solid.") }
         let facts = try await kernel.faceParametrization(of: face, in: source.solid)
         let wanted = min(blocks.spacing, TextureChart.finestSpacing)
-        let job = Job(blocks: blocks, source: source, face: face, bandDepth: bandDepth, facts: facts, wanted: wanted)
+        let job = Job(blocks: blocks, source: source, face: face, bandDepth: bandDepth, facts: facts, wanted: wanted, cap: maximumSamples)
         return try await bake(job, spacing: wanted, kernel: kernel)
     }
 
@@ -33,6 +35,7 @@ public enum TextureChartBaker {
         var bandDepth: Double
         var facts: FaceParametrization
         var wanted: Double
+        var cap: Int
     }
 
     /// One try at `spacing`, then, past the cap, another at 1.26 times it. A recursion and not a loop: the Swift 6.4 Windows compiler
@@ -46,7 +49,7 @@ public enum TextureChartBaker {
         let centres = found.grid.centres(of: found.blocks)
         let samples = try await project(centres[...], onto: face, of: solid, kernel: kernel, found: [])
         let kept = keptBlocks(found.blocks, samples: samples, limit: reach + TextureChartLayout.halfDiagonal(spacing: spacing))
-        if kept.count * blockSamples > TextureChart.maximumSamples {
+        if kept.count * blockSamples > job.cap {
             return try await bake(job, spacing: spacing * coarsening, kernel: kernel)
         }
         let layout = found.grid.keeping(kept)
@@ -66,8 +69,7 @@ public enum TextureChartBaker {
         guard !points.isEmpty else { return found }
         try Task.checkCancellation()
         let now = points.prefix(chunk)
-        let answer = try await kernel.faceTextureSamples(of: Array(now), on: face, in: solid)
-        found.append(contentsOf: answer)
+        found.append(contentsOf: try await kernel.faceTextureSamples(of: Array(now), on: face, in: solid))
         return try await project(points.dropFirst(now.count), onto: face, of: solid, kernel: kernel, found: found)
     }
 }
