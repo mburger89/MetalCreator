@@ -49,11 +49,15 @@ enum ContinuityLibrary {
 }
 
 extension ImplicitCompiler.Generator {
-    /// What follows the library: the smooth minimums and strut bodies of the higher continuities this tree used; empty for G1 alone.
+    /// What follows the library: the smooth minimums and strut bodies of the higher continuities this tree used, then the texture library when it has a texture; empty for G1 alone and no texture.
     func libraryExtras(dialect: ShaderDialect) -> String {
         switch dialect {
-        case .msl: ImplicitShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
-        case .hlsl: HLSLShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
+        case .msl:
+            ImplicitShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
+                + (usesTextures ? "\n\n" + ImplicitShaderLibrary.textures : "")
+        case .hlsl:
+            HLSLShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
+                + (usesTextures ? "\n\n" + HLSLShaderLibrary.textures : "")
         }
     }
 }

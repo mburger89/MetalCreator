@@ -1,5 +1,5 @@
 /// The Metal source of every GPU fixture, as `KernelSource.fnv1a` digests, recorded on master `7a010ec`'s generator before plan xp-c gave it a
-/// dialect (`HLSLSourceTests`): the MSL a Mac compiles must not change by a byte. The G2 and G3 fixtures were recorded with the higher smooth minimums (Task 2 of G-a); every other entry is unchanged by them. A 7c change that alters the MSL on purpose records the table again.
+/// dialect (`HLSLSourceTests`): the MSL a Mac compiles must not change by a byte. The G2 and G3 fixtures were recorded with the higher smooth minimums (Task 2 of G-a); every other entry is unchanged by them. The knurl fixtures (7d-1, Task 7) are new entries. A 7c change that alters the MSL on purpose records the table again.
 enum MetalSourceDigests {
     static let table: [String: String] = [
         "baked": "5dcf11b6502d3ee1",
@@ -65,5 +65,11 @@ enum MetalSourceDigests {
         "voronoi struts, cylindrical through the region": "02b1c4d87edf3392",
         "voronoi struts, face of a cylinder": "2e46c9c599d2dae2",
         "voronoi struts": "63eb62264efab527",
+        "knurl diamond, cylinder": "6b3035f272179e91",
+        "knurl straight, cylinder": "6b3035f272179e91",
+        "knurl diagonal, torus": "b0c88573efe23bfb",
+        "knurl diamond, cone": "5845ec998eb63766",
+        "knurl straight, plate, graded depth": "4b242df04d57795e",
+        "knurl diamond, two layers, plate": "a53cf7d69fc7dd5b",
     ]
 }

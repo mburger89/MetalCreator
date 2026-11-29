@@ -43,4 +43,19 @@ struct GPUAgreementTests {
         for index in cpu.indices { worst = max(worst, abs(Double(gpu[index]) - cpu[index])) }
         #expect(worst < Self.tolerance, "\(engineName), \(name): the largest difference is \(worst) mm")
     }
+
+    /// The textures on both sides of every periodic cut and next to the cone's singular fade (7d-1 pre-flight F9): the wrap and singular
+    /// point sets are declared by `TextureFixtures`, not left to `GPUFixtures.points`.
+    @Test(arguments: GPUEnginesUnderTest.names, TextureFixtures.agreementCases)
+    func texturesAgreeAcrossTheCutAndNextToTheSingularSet(_ engineName: String, _ name: String) async throws {
+        let (solid, vectors) = try #require(TextureFixtures.agreementPoints(name))
+        let engine = try GPUEnginesUnderTest.engine(engineName)
+        let points = vectors.map { SIMD3(Float($0.x), Float($0.y), Float($0.z)) }
+        let evaluator = GPUBatchEvaluator(engine: engine, program: try await engine.compile(solid))
+        let gpu = try await evaluator.evaluate(points)
+        let cpu = solid.signedDistances(at: points.map { Vector3(Double($0.x), Double($0.y), Double($0.z)) })
+        var worst = 0.0
+        for index in cpu.indices { worst = max(worst, abs(Double(gpu[index]) - cpu[index])) }
+        #expect(worst < Self.tolerance, "\(engineName), \(name): the largest difference is \(worst) mm")
+    }
 }

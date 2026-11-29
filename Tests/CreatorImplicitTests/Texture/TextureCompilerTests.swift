@@ -1,0 +1,54 @@
+import CreatorGeometry
+import Foundation
+import Testing
+@testable import CreatorImplicit
+
+/// The texture in Metal and HLSL (7d-1, Task 7): what the compiler writes. The GPU against the CPU is `GPUAgreementTests`.
+struct TextureCompilerTests {
+    private static func calls(_ source: String) -> Int {
+        source.components(separatedBy: "textureKnurl(").count - 1
+    }
+
+    /// The definition plus one call per layer.
+    @Test(arguments: TextureFixtures.all.map(\.name))
+    func aTextureCompilesToMSLAndHLSL(_ name: String) throws {
+        let solid = try #require(TextureFixtures.all.first { $0.name == name }?.solid)
+        guard case .texture(_, let layers) = solid else { throw TextureCompilerError.notATexture }
+        let metal = try ImplicitCompiler.compile(solid)
+        let hlsl = try ImplicitCompiler.compileHLSL(solid)
+        #expect(Self.calls(metal.source) == layers.count + 1)
+        #expect(Self.calls(hlsl.source) == layers.count + 1)
+        #expect(metal.source.contains("inline float textureKnurl("))
+        #expect(hlsl.source.contains("precise float textureKnurl("))
+    }
+
+    @Test func pitchDepthAndAngleAreNumbersNotSource() throws {
+        let fixture = SyntheticTexture.defaultCylinder
+        let a = TextureFixtures.solid(fixture, families: 1, pitch: 1, angle: 30, depth: .constant(-0.4), margin: 1)
+        let b = TextureFixtures.solid(fixture, families: 1, pitch: 1.2, angle: 20, depth: .constant(-0.3), margin: 2)
+        let c = TextureFixtures.solid(fixture, families: 2, pitch: 1, angle: 30)
+        let (metalA, metalB) = (try ImplicitCompiler.compile(a), try ImplicitCompiler.compile(b))
+        let (hlslA, hlslB) = (try ImplicitCompiler.compileHLSL(a), try ImplicitCompiler.compileHLSL(b))
+        #expect(metalA.source == metalB.source)
+        #expect(hlslA.source == hlslB.source)
+        #expect(hlslA.kernels[.evaluate]?.digest == hlslB.kernels[.evaluate]?.digest)
+        #expect(metalA.parameters != metalB.parameters)
+        // Straight against Diamond is the integer of families only: one source too.
+        #expect(try ImplicitCompiler.compile(c).source == metalA.source)
+    }
+
+    @Test func aSecondFaceIsANewShape() throws {
+        let plate = SyntheticTexture.defaultPlate
+        let one = ImplicitSolid.texture(plate.body, [TextureFixtures.layer(plate)])
+        let two = ImplicitSolid.texture(plate.body, [TextureFixtures.layer(plate), TextureFixtures.layer(plate, pitch: 2)])
+        #expect(try ImplicitCompiler.compile(one).source != ImplicitCompiler.compile(two).source)
+        #expect(try ImplicitCompiler.compileHLSL(one).source != ImplicitCompiler.compileHLSL(two).source)
+    }
+
+    @Test func aTreeWithoutATextureCarriesNoTextureLibrary() throws {
+        #expect(!(try ImplicitCompiler.compile(.sphere(radius: 5)).source.contains("textureKnurl")))
+        #expect(!(try ImplicitCompiler.compileHLSL(.sphere(radius: 5)).source.contains("textureKnurl")))
+    }
+
+    private enum TextureCompilerError: Error { case notATexture }
+}
