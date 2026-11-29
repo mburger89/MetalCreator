@@ -13,13 +13,7 @@ struct GPUAgreementTests {
     func theGPUAgreesWithTheCPU(_ engineName: String, _ name: String) async throws {
         let solid = try #require(GPUFixtures.all.first { $0.name == name }?.solid)
         let engine = try GPUEnginesUnderTest.engine(engineName)
-        let evaluator = GPUBatchEvaluator(engine: engine, program: try await engine.compile(solid))
-        let gpu = try await evaluator.evaluate(GPUFixtures.points)
-        let cpu = solid.signedDistances(at: GPUFixtures.points.map { Vector3(Double($0.x), Double($0.y), Double($0.z)) })
-        #expect(gpu.count == cpu.count)
-        var worst = 0.0
-        for index in cpu.indices { worst = max(worst, abs(Double(gpu[index]) - cpu[index])) }
-        #expect(worst < Self.tolerance, "\(engineName), \(name): the largest difference is \(worst) mm")
+        let evaluator = try await Self.expectAgreement(engine, solid, GPUFixtures.points, "\(engineName), \(name)")
         #expect(evaluator.engineName == engine.name)
     }
 
@@ -36,12 +30,7 @@ struct GPUAgreementTests {
         points += (0..<200).map { index in
             SIMD3(Float(centre.x) - 0.5 - Float(index) * 0.05, Float(centre.y) + (index % 2 == 0 ? 1e-3 : -1e-3), Float(index % 20) - 10)
         }
-        let evaluator = GPUBatchEvaluator(engine: engine, program: try await engine.compile(solid))
-        let gpu = try await evaluator.evaluate(points)
-        let cpu = solid.signedDistances(at: points.map { Vector3(Double($0.x), Double($0.y), Double($0.z)) })
-        var worst = 0.0
-        for index in cpu.indices { worst = max(worst, abs(Double(gpu[index]) - cpu[index])) }
-        #expect(worst < Self.tolerance, "\(engineName), \(name): the largest difference is \(worst) mm")
+        try await Self.expectAgreement(engine, solid, points, "\(engineName), \(name)")
     }
 
     /// The textures on both sides of every periodic cut and next to the cone's singular fade (7d-1 pre-flight F9): the wrap and singular
@@ -51,11 +40,20 @@ struct GPUAgreementTests {
         let (solid, vectors) = try #require(TextureFixtures.agreementPoints(name))
         let engine = try GPUEnginesUnderTest.engine(engineName)
         let points = vectors.map { SIMD3(Float($0.x), Float($0.y), Float($0.z)) }
+        try await Self.expectAgreement(engine, solid, points, "\(engineName), \(name)")
+    }
+
+    /// Evaluates `solid` at `points` on `engine` and on the CPU, and expects them within `tolerance`.
+    @discardableResult
+    static func expectAgreement(_ engine: any ImplicitGPUEngine, _ solid: ImplicitSolid, _ points: [SIMD3<Float>],
+                                _ label: String) async throws -> GPUBatchEvaluator {
         let evaluator = GPUBatchEvaluator(engine: engine, program: try await engine.compile(solid))
         let gpu = try await evaluator.evaluate(points)
         let cpu = solid.signedDistances(at: points.map { Vector3(Double($0.x), Double($0.y), Double($0.z)) })
+        #expect(gpu.count == cpu.count)
         var worst = 0.0
         for index in cpu.indices { worst = max(worst, abs(Double(gpu[index]) - cpu[index])) }
-        #expect(worst < Self.tolerance, "\(engineName), \(name): the largest difference is \(worst) mm")
+        #expect(worst < tolerance, "\(label): the largest difference is \(worst) mm")
+        return evaluator
     }
 }

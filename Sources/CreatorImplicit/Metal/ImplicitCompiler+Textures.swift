@@ -18,22 +18,24 @@ extension ImplicitCompiler.Generator {
     /// pitch, the angle's cosine and sine, the scales and the margin to the floats. The depth is read first, since a graded one adds
     /// to the floats itself.
     private mutating func term(_ layer: TextureLayer, at p: String) throws(ImplicitCompileError) -> String {
-        guard case .knurl(let knurl) = layer.pattern else { throw .unsupported("a texture pattern") }
-        usesTextures = true
-        let depth = try grading(layer.depth, at: p)
-        let chart = layer.chart
-        let channels = [chart.first, chart.firstSine ?? chart.first, chart.second, chart.secondSine ?? chart.second,
-                        chart.mask, chart.boundary,
-        ]
-        let slots = channels.map { register($0) }
-        let header = integers.count
-        let flags = (chart.firstSine == nil ? 0 : 1) | (chart.secondSine == nil ? 0 : 2)
-        integers += [Int32(flags)] + slots.flatMap { [Int32($0.integers), Int32($0.parameters)] } + [Int32(knurl.families)]
-        let floats = parameters.count
-        let radii = chart.radii
-        parameters += [radii.first ?? 1, radii.second ?? 1, knurl.pitch, cos(knurl.angle), sin(knurl.angle), knurl.scaleU, knurl.scaleV,
-                       layer.margin,
-        ].map { Float($0) }
-        return declare("textureKnurl(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
+        switch layer.pattern {
+        case .knurl(let knurl):
+            usesTextures = true
+            let depth = try grading(layer.depth, at: p)
+            let chart = layer.chart
+            let channels = [chart.first, chart.firstSine ?? chart.first, chart.second, chart.secondSine ?? chart.second,
+                            chart.mask, chart.boundary,
+            ]
+            let slots = channels.map { register($0) }
+            let header = integers.count
+            let flags = (chart.firstSine == nil ? 0 : 1) | (chart.secondSine == nil ? 0 : 2)
+            integers += [Int32(flags)] + slots.flatMap { [Int32($0.integers), Int32($0.parameters)] } + [Int32(knurl.families)]
+            let floats = parameters.count
+            let radii = chart.radii
+            parameters += [radii.first ?? 1, radii.second ?? 1, knurl.pitch, cos(knurl.angle), sin(knurl.angle), knurl.scaleU, knurl.scaleV,
+                           layer.margin,
+            ].map { Float($0) }
+            return declare("textureKnurl(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
+        }
     }
 }

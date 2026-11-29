@@ -13,7 +13,10 @@ struct TextureCompilerTests {
     @Test(arguments: TextureFixtures.all.map(\.name))
     func aTextureCompilesToMSLAndHLSL(_ name: String) throws {
         let solid = try #require(TextureFixtures.all.first { $0.name == name }?.solid)
-        guard case .texture(_, let layers) = solid else { throw TextureCompilerError.notATexture }
+        let texture = try #require({ () -> [TextureLayer]? in
+            if case .texture(_, let layers) = solid { layers } else { nil }
+        }())
+        let layers = texture
         let metal = try ImplicitCompiler.compile(solid)
         let hlsl = try ImplicitCompiler.compileHLSL(solid)
         #expect(Self.calls(metal.source) == layers.count + 1)
@@ -35,6 +38,7 @@ struct TextureCompilerTests {
         #expect(metalA.parameters != metalB.parameters)
         // Straight against Diamond is the integer of families only: one source too.
         #expect(try ImplicitCompiler.compile(c).source == metalA.source)
+        #expect(try ImplicitCompiler.compileHLSL(c).source == hlslA.source)
     }
 
     @Test func aSecondFaceIsANewShape() throws {
@@ -49,6 +53,4 @@ struct TextureCompilerTests {
         #expect(!(try ImplicitCompiler.compile(.sphere(radius: 5)).source.contains("textureKnurl")))
         #expect(!(try ImplicitCompiler.compileHLSL(.sphere(radius: 5)).source.contains("textureKnurl")))
     }
-
-    private enum TextureCompilerError: Error { case notATexture }
 }
