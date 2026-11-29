@@ -1,4 +1,4 @@
-// Test fixture file: the checks of the knurled handle's acceptance (surface textures spec §7), shared by the full handle and the small one.
+// Test fixture file: the checks of the knurled handle's acceptance (surface textures spec §8), shared by the full handle and the small one.
 #if canImport(CreatorOCCT)
 import CreatorGeometry
 import CreatorImplicit
@@ -88,6 +88,26 @@ struct KnurledHandleChecks {
         return runs(radii(of: outline(of: mesh, at: alternatingHeight), rays: rays), under: radius - depth.magnitude + grooveLevel)
     }
 
+    /// At the alternating height, how far under the surface the shallowest groove floor is and how far under it the lowest ridge peak is:
+    /// `grooveLevel` must lie between the two, or a groove is missed or two are joined across a ridge.
+    func grooveWindow(of mesh: TriangleMesh) -> (shallowestFloor: Double, lowestPeak: Double) {
+        let rays = Int((circumference / arcStep).rounded())
+        let found = radii(of: outline(of: mesh, at: alternatingHeight), rays: rays)
+        let level = radius - depth.magnitude + grooveLevel
+        var floors: [Double] = [], peaks: [Double] = []
+        let start = found.indices.first { (found[$0] < level) != (found[($0 + found.count - 1) % found.count] < level) } ?? 0
+        var run = [Double]()
+        for offset in 0...found.count {
+            let value = found[(start + offset) % found.count]
+            if let first = run.first, (value < level) != (first < level) || offset == found.count {
+                if first < level { floors.append(run.min() ?? 0) } else { peaks.append(run.max() ?? 0) }
+                run = []
+            }
+            if offset < found.count { run.append(value) }
+        }
+        return (radius - (floors.max() ?? .nan), radius - (peaks.min() ?? .nan))
+    }
+
     /// The least and greatest vertex radius over the sections at `planes`.
     func radiusRange(of mesh: TriangleMesh) -> (least: Double, greatest: Double) {
         var least = Double.infinity, greatest = -Double.infinity
@@ -119,14 +139,19 @@ struct KnurledHandleChecks {
         let voids = try await TrappedVolumeCheck.runConcurrently(mesh).voidCount
         #expect(voids == 0, "\(voids) trapped voids")
         let grooves = grooveRuns(of: mesh)
-        print("BENCH knurled grooves \(grooves) (expected \(2 * familyGrooves))")
-        #expect(grooves == 2 * familyGrooves, "\(grooves) groove runs, \(familyGrooves) per family expected")
+        let window = grooveWindow(of: mesh)
+        if Bench.isRequested {
+            print("BENCH knurled grooves \(grooves) (expected \(2 * familyGrooves)); the shallowest floor is "
+                  + "\(window.shallowestFloor) mm and the lowest ridge peak \(window.lowestPeak) mm under the surface, "
+                  + "the level \(depth.magnitude - grooveLevel)")
+        }
+        #expect(grooves == 2 * familyGrooves, "\(grooves) groove runs, \(familyGrooves) per family expected; \(window)")
         let range = radiusRange(of: mesh)
-        print("BENCH knurled radius \(range.least) to \(range.greatest)")
+        if Bench.isRequested { print("BENCH knurled radius \(range.least) to \(range.greatest)") }
         #expect(abs(range.least - (radius - depth.magnitude)) <= depthTolerance, "least radius \(range.least)")
         #expect(abs(range.greatest - radius) <= depthTolerance, "greatest radius \(range.greatest)")
         let ends = endError(of: mesh, body: body)
-        print("BENCH knurled ends \(ends.count) vertices, worst \(ends.worst)")
+        if Bench.isRequested { print("BENCH knurled ends \(ends.count) vertices, worst \(ends.worst)") }
         #expect(ends.count > 0)
         #expect(ends.worst <= endTolerance, "an end vertex is \(ends.worst) mm from the body")
     }

@@ -9,7 +9,7 @@ import Testing
 @testable import CreatorApp
 @testable import CreatorOCCT
 
-/// Surface textures spec §7's acceptance: the knurled handle exports as a closed manifold with no trapped void, 54 grooves in each family, grooves
+/// Surface textures spec §8's acceptance: the knurled handle exports as a closed manifold with no trapped void, 54 grooves in each family, grooves
 /// 0.4 mm deep and its ends untouched. The grooves are counted on a section of the exported mesh (plan F7).
 ///
 /// The full Ø20 × 40 handle at 0.05 mm is 4.5 million triangles (over 20 minutes in a debug build on a loaded Mac), so it is a release-only
@@ -30,8 +30,7 @@ struct KnurledHandleAcceptanceTests {
         let items = try #require(app.document.results[handle.texture]?.outputs?["implicit"]?.items)
         let solids = items.compactMap { item -> ImplicitSolid? in if case .implicit(let reference) = item { reference.solid } else { nil } }
         guard case .texture(let body, _)? = solids.first else {
-            Issue.record("the Texture node made no texture")
-            throw TextureFixtureError.noSolid("no texture")
+            throw TextureFixtureError.noSolid("the Texture node made no texture")
         }
         let url = temporaryURL("knurled.stl")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -48,6 +47,7 @@ struct KnurledHandleAcceptanceTests {
         print("BENCH knurled handle: exported and read back in \(ContinuousClock.now - start), \(mesh.triangleCount) triangles")
         let checks = KnurledHandleChecks(radius: 10, length: 40, chamfer: 1, pitch: 1, angle: 30, depth: -0.4, resolution: 0.05,
                                          planes: (-17...17).map(Double.init), grooveLevel: 0.1, depthTolerance: 0.05, endTolerance: 0.02)
+        #expect(checks.familyGrooves == 54)
         try await checks.verify(mesh, body: body)
         print("BENCH knurled handle: all checks done at \(ContinuousClock.now - start)")
     }
@@ -55,8 +55,11 @@ struct KnurledHandleAcceptanceTests {
     @Test(.timeLimit(.minutes(10))) func theSmallKnurledHandleExportsAsTheSpecAsks() async throws {
         let handle = try await SmallHandle.get()
         let (mesh, body) = try await exported(handle, resolution: 0.1)
+        // A groove is a run under 0.275 mm below the surface. The ridge between neighbouring grooves peaks 0.252 mm above the floor whatever the
+        // resolution, and a floor is read up to a cell (0.1 mm) too shallow, so the level (above the floor) lies in (0.1, 0.152): 0.125.
         let checks = KnurledHandleChecks(radius: 5, length: 10, chamfer: 1, pitch: 1, angle: 30, depth: -0.4, resolution: 0.1,
-                                         planes: (-2...2).map(Double.init), grooveLevel: 0.2, depthTolerance: 0.1, endTolerance: 0.04)
+                                         planes: (-2...2).map(Double.init), grooveLevel: 0.125, depthTolerance: 0.1, endTolerance: 0.04)
+        #expect(checks.familyGrooves == 27)
         try await checks.verify(mesh, body: body)
     }
 }

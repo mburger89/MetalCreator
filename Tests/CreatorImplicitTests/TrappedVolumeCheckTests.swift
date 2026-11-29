@@ -21,6 +21,12 @@ struct TrappedVolumeCheckTests {
         #expect(concurrent.voidCount == loop.voidCount && concurrent.triangles == loop.triangles && concurrent.cell == loop.cell)
     }
 
+    @Test func aMeshPinchedAlongAnEdgeHasNoVoids() throws {
+        let positions = SignedDistanceMeshTests.pinchPositions.map { SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) }
+        let mesh = TriangleMesh(positions: positions, triangles: SignedDistanceMeshTests.pinchTriangles)
+        #expect(try TrappedVolumeCheck.run(mesh).voidCount == 0)
+    }
+
     @Test func twoVoidsAreCounted() throws {
         let part = MeshFixtures.cubeWithVoids(size: 20, divisions: 4, voids: [SIMD4(2, 2, 2, 5), SIMD4(11, 11, 11, 6)])
         #expect(try TrappedVolumeCheck.run(part).voidCount == 2)
