@@ -201,6 +201,21 @@ struct TextureChartTests {
         }
     }
 
+    @Test func theConesBorderShrinkIsNotTheSlant() {
+        // Near the apex the nearest border point jumps to the base rim 18 mm away; such a cell is no border cell (K1).
+        let fixture = SyntheticTexture.defaultCone
+        let chart = fixture.chart
+        let diagonal = 3.0.squareRoot() * s
+        #expect(chart.rimShrink >= s && chart.rimShrink <= 2 * diagonal + 1e-12, "κ is \(chart.rimShrink)")
+        let (sine, cosine) = (10 / 325.0.squareRoot(), 15 / 325.0.squareRoot())
+        for angle in stride(from: 0.3, to: 6.2, by: 0.9) {
+            let p = Vector3(9 * sine * cos(angle), 9 * sine * sin(angle), 9 * cosine)
+            let boundary = chart.boundary.channelValue(at: p)
+            #expect(boundary > 0, "b' at mid-slant, angle \(angle): \(boundary)")
+            #expect(chart.mask.channelValue(at: p) * boundary > 0, "mask × b' at mid-slant, angle \(angle)")
+        }
+    }
+
     @Test func aThinRodFadesAtItsAxis() {
         // A rod of radius 3 with depth −2 reaches within 1.5 mm of its axis, where the singular factor is below 1.
         let rod = SyntheticTexture.cylinder(radius: 3)

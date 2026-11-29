@@ -103,9 +103,12 @@ enum TextureChartAnalysis {
     // MARK: The border shrink (R2)
 
     /// κ: the larger of `spacing` and the largest difference of the border distance between two corners of one cell, over the cells
-    /// whose eight corners are stored and that have a corner with b = 0. `boundary` is the distance per stored sample, infinite for a
-    /// face with no border.
+    /// whose eight corners are stored and that have a corner with b = 0, and at most twice the cell's diagonal. A distance cannot change
+    /// faster than its own argument, so a cell whose corners differ by more than 2 × the diagonal is not a border cell but a jump of the
+    /// nearest border point (near a cone's apex or a medial axis): it is left out, and κ is capped there. `boundary` is the distance per
+    /// stored sample, infinite for a face with no border.
     static func rimShrink(layout: TextureChartLayout, lookup: TextureChartLayout.Lookup, boundary: [Double]) -> Double {
+        let reach = 2 * 3.0.squareRoot() * layout.spacing
         var shrink = layout.spacing
         layout.forEachCell(lookup) { corners in
             guard corners.min() >= 0 else { return }
@@ -115,9 +118,9 @@ enum TextureChartAnalysis {
                 low = min(low, b)
                 high = max(high, b)
             }
-            if low <= 0, high.isFinite { shrink = max(shrink, high - low) }
+            if low <= 0, high.isFinite, high - low <= reach { shrink = max(shrink, high - low) }
         }
-        return shrink
+        return min(shrink, max(reach, layout.spacing))
     }
 
     // MARK: Slopes (R8)

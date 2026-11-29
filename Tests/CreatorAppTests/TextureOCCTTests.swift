@@ -218,14 +218,7 @@ struct TextureOCCTTests {
             let p = point(radius: 5, angle: 0.01 * Double(index), z: 7.5)
             cut = max(cut, abs(solid.signedDistance(at: p) - body.signedDistance(at: p)))
         }
-        // KNOWN ISSUE (found by this test, owned by the chart's border shrink, R2): on a cone the shrink κ comes out as the whole slant
-        // (18.03 mm: a cell near the apex holds a point whose nearest border is the base rim 18 mm away and one that is on it), so the
-        // boundary channel b' is 0 over the whole face and the cone is not cut anywhere. The apex check above holds trivially.
-        let chart = try #require(layers(solid).first?.chart)
-        #expect(chart.rimShrink > 10)
-        withKnownIssue("R2's border shrink is the slant length on a cone, so the pattern never shows") {
-            #expect(cut > 0.05, "the cone is cut by \(cut)")
-        }
+        #expect(cut > 0.05, "the cone is cut by \(cut)")
     }
 
     @Test func aTorusClosesBothWays() async throws {
