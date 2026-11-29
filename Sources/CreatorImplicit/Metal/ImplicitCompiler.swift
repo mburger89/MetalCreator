@@ -156,6 +156,8 @@ public enum ImplicitCompiler {
                 return try tpms(lattice, at: p)
             case .struts(let lattice):
                 return try struts(lattice, at: p)
+            // Task 7 compiles the case; until then a tree with a texture is the CPU's.
+            case .texture: throw .unsupported("a surface texture")
             case .voronoi(let lattice):
                 return try voronoi(lattice, at: p)
             }

@@ -20,6 +20,8 @@ extension ImplicitSolid {
             return child.lipschitz * (1 + thickness.slope)
         case .isosurface(let grading, _, let maxSlope, _):
             return max(1, grading.slope / maxSlope)
+        case .texture(let body, let layers):
+            return body.lipschitz + layers.reduce(0) { $0 + $1.lipschitz }
         case .tpms(let lattice):
             return lattice.lipschitz
         case .struts(let lattice):
@@ -46,6 +48,8 @@ extension ImplicitSolid {
             return max(0, child.exactReach - thickness.magnitude)
         case .baked(let blocks, _):
             return blocks.band
+        case .texture(let body, let layers):
+            return max(0, body.exactReach - (layers.map(\.depth.magnitude).max() ?? 0))
         }
     }
 }

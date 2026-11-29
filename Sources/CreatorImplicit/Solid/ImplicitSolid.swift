@@ -53,4 +53,10 @@ public indirect enum ImplicitSolid: Hashable, Sendable {
     case struts(StrutLattice)
     /// The cell edges or the cell walls of a Voronoi diagram of seed points.
     case voronoi(VoronoiLattice)
+
+    // MARK: Textures (7d-1)
+
+    /// The body with a pattern cut into each picked face's chart: its value is `distance(body) − t₁ − t₂ − …`, one term per layer
+    /// (`TextureLayer`). A body straight from To Implicit keeps its source, which `textureBase` finds.
+    case texture(ImplicitSolid, [TextureLayer])
 }

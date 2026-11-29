@@ -38,6 +38,8 @@ extension ImplicitSolid {
             return blocks.bounds
         case .isosurface(_, _, _, let region):
             return region
+        case .texture(let body, let layers):
+            return Self.grown(body.bounds, by: max(0, layers.map(\.depth.range.upperBound).max() ?? 0))
         case .tpms(let lattice):
             return lattice.region
         case .struts(let lattice):
