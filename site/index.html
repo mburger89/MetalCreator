@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetalCreator - node-based parametric CAD</title>
+<meta name="description" content="MetalCreator is a node-based parametric CAD app for macOS, Linux and Windows, built on OpenCascade and MetalUI. You wire modelling operations into a graph, and the graph is the model.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="./">MetalCreator</a>
+  <nav aria-label="Primary">
+    <a href="#what">What it does</a>
+    <a href="#surfaces">Surfaces</a>
+    <a href="#drawings">Drawings</a>
+    <a href="#ai">AI</a>
+    <a href="#build">Build it</a>
+    <a href="https://github.com/mburger89/MetalCreator">GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="wrap hero">
+  <div class="hero-text">
+  <h1>Wire a part together. Change a number and it rebuilds.</h1>
+  <p class="lede">MetalCreator is a node-based parametric CAD app, written in Swift. You connect modelling operations in a graph, as in Grasshopper or Blender's geometry nodes, and the graph is the model. It runs on macOS, Linux and Windows.</p>
+  <div class="btns">
+    <a class="btn" href="https://github.com/mburger89/MetalCreator">View on GitHub</a>
+    <a class="btn alt" href="#build">Build it</a>
+  </div>
+  <ul class="platforms" aria-label="At a glance">
+    <li>macOS, Linux, Windows</li>
+    <li>OpenCascade 7.9</li>
+    <li>Swift 6.4</li>
+  </ul>
+  </div>
+  <figure class="hero-shot">
+    <img src="img/hero.webp" width="1440" height="932" alt="MetalCreator with the example bracket open: the node graph and node library on the left, the parametric bracket in the 3D viewport, and its document parameters (width, wall, hole count) at the top right.">
+    <figcaption>The demo bracket: a node graph on the left, the part in the 3D viewport.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="status">
+  <p class="note"><strong>Experimental.</strong> This is an early, single-developer project. The automated tests are extensive, but many features still have human checks pending (the list is in <a href="https://github.com/mburger89/MetalCreator/blob/main/docs/verification/human-checks.md">docs/verification/human-checks.md</a>). macOS is the primary platform; the Linux and Windows builds are newer and less exercised. File formats can still change. There are no releases to download yet: you build from source.</p>
+</section>
+
+<section class="wrap" id="what">
+  <h2>What it does</h2>
+  <ul class="cards three">
+    <li><h3>Node graph</h3><p>Wire values, profiles, solids, fields and lists on a canvas. Nodes can be grouped, with undo and redo, and a graph saves to a <code>.mcgraph</code> file. An inspector edits the selected node, and parameters can drive the whole graph.</p></li>
+    <li><h3>Constraint sketcher</h3><p>Draw points, lines, arcs, circles and splines on a plane or face. Constrain them and drive them with dimensions. A sketch is a node, so its dimensions can be wired to the rest of the graph.</p></li>
+    <li><h3>Solid modelling</h3><p>Extrude, Revolve, Loft, Boolean, Transform, Chamfer and Fillet on the OpenCascade B-rep kernel. Faces keep their identity through edits, so later nodes still find them. Export to STEP and STL.</p></li>
+    <li><h3>Patterns, trees and fields</h3><p>Linear, circular, grid, curve and face layouts of hole, boss and slot features. Data trees broadcast, graft, flatten and partition lists. Noise, gradient, distance and image fields sample, cull or scatter features.</p></li>
+    <li><h3>Implicit geometry and lattices</h3><p>Implicit boxes, cylinders and spheres with smooth unions, subtractions and intersections, plus TPMS, strut and Voronoi lattices, optionally mapped onto cylindrical, spherical or face coordinates. These produce meshes for printing, with repair, simplify and offset tools.</p></li>
+    <li><h3>Mesh import</h3><p>Read STL and 3MF files into the graph, so zebra stripes, section, measure and the mesh tools work on a scan or a download. Meshes export as STL or 3MF.</p></li>
+  </ul>
+  <figure class="solo">
+    <img src="img/lattice.webp" width="1440" height="932" loading="lazy" alt="A rounded box filled with a gyroid lattice inside a thin skin, cut open by the section tool so the lattice walls show, with the TPMS node in the graph beside it.">
+    <figcaption>An implicit lattice part.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="surfaces">
+  <h2>Surfaces and analysis</h2>
+  <div class="feature">
+    <div>
+      <h3>NURBS surfaces</h3>
+      <ul>
+        <li>Curves and sheets, and surfaces made from curves, such as network and patch surfaces.</li>
+        <li>Control-point editing in the viewport, kept as graph data so the edits stay in the history.</li>
+        <li>Editing surfaces: matching and blending between edges.</li>
+        <li>Back to solids: sewing sheets into a closed solid.</li>
+      </ul>
+      <p>Fillets can be circular or curvature continuous (G2), a loft can start or end against a face with Tangent (G1) or Curvature (G2) continuity and a weight, and sketches take splines.</p>
+    </div>
+    <figure>
+      <img src="img/zebra.webp" width="1440" height="932" loading="lazy" alt="Zebra stripes on a dome blended into a slab by a curvature-continuous (G2) implicit union: the bands flow across the blend without a kink.">
+      <figcaption>Zebra stripes on a filleted part.</figcaption>
+    </figure>
+  </div>
+  <p style="margin-top:1.5rem"><strong>Analysis in the viewport.</strong> A section tool cuts a part open on a plane. The measure tool reads distances between picks and the continuity of a joint (G0, G1 or G2), and keeps measurements in the file. Zebra stripes show whether surfaces flow into each other.</p>
+</section>
+
+<section class="wrap" id="drawings">
+  <h2>Engineering drawings</h2>
+  <div class="feature flip">
+    <div>
+      <p>A drawing mode turns a part into a sheet. Projected, section, detail and auxiliary views, dimensions and notes, GD&amp;T symbols, balloons, parts lists, revisions and a title block. Sheets export to PDF, DXF and SVG.</p>
+      <p>Sheets belong to the document and update when the part changes.</p>
+    </div>
+    <figure>
+      <img src="img/drawing.webp" width="1440" height="932" loading="lazy" alt="An A3 drawing sheet of the bracket: front, top, side and isometric views, dimensions for the width, height, hole spacing and hole diameter, and a filled-in title block, with the sheet inspector beside it.">
+      <figcaption>A drawing sheet of the bracket.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap" id="ai">
+  <h2>KiCad boards and AI connections</h2>
+  <ul class="cards">
+    <li><h3>KiCad board import</h3><p>An Import KiCad Board node reads a <code>.kicad_pcb</code> file: the outline, the drilled holes and the 3D models of the components, including models stored inside the board.</p></li>
+    <li><h3>MCP server</h3><p>An AI client such as Claude Code can read the graph, build and edit it, and open, save and export files, while you watch each edit happen and can undo it. It is off until you turn it on, and it listens on a local socket only you can open. See <a href="https://github.com/mburger89/MetalCreator/blob/main/docs/mcp.md">docs/mcp.md</a>.</p></li>
+  </ul>
+  <p style="margin-top:1.5rem">The interface is built on <a href="https://mburger89.github.io/MetalUI/">MetalUI</a>, which draws it with Metal on macOS and with SDL GPU on Linux and Windows. Colour themes (Dracula, Nord and Alucard ship with it) are plain files you can edit.</p>
+</section>
+
+<section class="wrap" id="build">
+  <h2>Build it</h2>
+  <p>There are no releases to download yet; build it from source. MetalCreator depends on MetalUI by the path <code>../MetalUI</code>, so clone the two side by side. On macOS you need Swift 6.4 and OpenCascade 7.9 from Homebrew.</p>
+  <div class="codebox"><pre data-copy><code>git clone https://github.com/mburger89/MetalUI.git
+git clone https://github.com/mburger89/MetalCreator.git
+cd MetalCreator
+brew install opencascade
+swift run MetalCreatorApp docs/examples/bracket-7.2.mcgraph</code></pre></div>
+  <p class="small">The example is a parametric mounting bracket: a rounded plate with a grid of holes, an L-flange, a fillet and a chamfer, driven by graph parameters. Run <code>swift run MetalCreatorApp</code> with no file to start empty. MetalCreator is built against a specific MetalUI commit, pinned in <code>.github/workflows/xp.yml</code>; check it out in your MetalUI clone if MetalUI's latest does not build.</p>
+
+  <h3>A macOS app</h3>
+  <div class="codebox"><pre data-copy><code>scripts/package-app.sh
+open dist/MetalCreator.app</code></pre></div>
+  <p class="small">This builds <code>dist/MetalCreator.app</code> with OpenCascade bundled, signed ad hoc and checked. Because the bundled libraries come from Homebrew bottles built for macOS 27, the packaged app needs macOS 27. Gatekeeper refuses an ad-hoc app copied to another Mac; open it with Control-click, Open.</p>
+
+  <h3>Linux</h3>
+  <p>Linux needs Swift 6.4 and OpenCascade 7.9 built from source. The easy route is the Docker recipe, which builds a tarball and an AppImage:</p>
+  <div class="codebox"><pre data-copy><code>scripts/linux-test.sh package</code></pre></div>
+  <p class="small">Windows is built and tested in CI; its zip is packaged there. The packaging scripts and their limits are described in <a href="https://github.com/mburger89/MetalCreator/blob/main/docs/packaging.md">docs/packaging.md</a>.</p>
+
+  <h3>Requirements</h3>
+  <ul>
+    <li>macOS 26 or later to build (the packaged app needs 27), Linux (x86_64 or aarch64) or Windows (x64)</li>
+    <li>Swift 6.4</li>
+    <li>MetalUI checked out next to this repo</li>
+    <li>OpenCascade 7.9: <code>brew install opencascade</code> on macOS, built from source on Linux, vcpkg on Windows</li>
+  </ul>
+</section>
+
+<section class="wrap" id="more">
+  <h2>More</h2>
+  <ul class="cards three">
+    <li><h3><a href="https://github.com/mburger89/MetalCreator/blob/main/docs/roadmap.md">Roadmap</a></h3><p>What is done, with its status, and what is not designed yet: surface textures and a variants and versions interface.</p></li>
+    <li><h3><a href="https://github.com/mburger89/MetalCreator/blob/main/docs/packaging.md">Packaging</a></h3><p>How the macOS app, the Linux tarball and AppImage and the Windows zip are built.</p></li>
+    <li><h3><a href="https://github.com/mburger89/MetalCreator/blob/main/docs/verification/human-checks.md">Human checks</a></h3><p>The checks no test can make: look, feel and pointer input. Most are still pending.</p></li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="wrap foot">
+  <ul>
+    <li><a href="https://github.com/mburger89/MetalCreator">MetalCreator on GitHub</a></li>
+    <li><a href="https://github.com/mburger89/MetalCreator/blob/main/README.md">README</a></li>
+    <li><a href="https://github.com/mburger89/MetalCreator/blob/main/docs/mcp.md">MCP</a></li>
+    <li><a href="https://mburger89.github.io/MetalUI/">MetalUI</a></li>
+  </ul>
+  <p>MetalCreator is experimental and released under the <a href="https://github.com/mburger89/MetalCreator/blob/main/LICENSE">MIT License</a>. OpenCascade is a separate project under its own license. This page loads no scripts from elsewhere and tracks nothing.</p>
+</footer>
+
+<script src="copy.js" defer></script>
+</body>
+</html>
