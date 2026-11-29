@@ -13,13 +13,13 @@ extension TextureOCCTTests {
     // MARK: Edits
 
     @Test func changingTheCylinderRebakesTheChartAndKeepsThePick() async throws {
-        var handle = try await KnurledHandle.make(kernel: kernel)
-        let evaluator = Evaluator(registry: BuiltInNodes.registry, kernel: kernel)
+        var handle = try await SmallHandle.get()
+        let evaluator = SmallHandle.evaluator
         let before = try await evaluate(handle.builder, handle.texture, with: evaluator)
         let old = try implicit(before, handle.texture)
         let oldLayer = try #require(layers(old).first)
         let circle = try #require(handle.builder.graph.nodes.values.first { $0.typeID == CircleNode.typeID })
-        handle.builder.graph.nodes[circle.id]?.inputValues["diameter"] = .number(22)
+        handle.builder.graph.nodes[circle.id]?.inputValues["diameter"] = .number(11)
         let after = try await evaluate(handle.builder, handle.texture, with: evaluator)
         #expect(error(after, handle.texture) == nil, "\(String(describing: after.results[handle.texture]?.state))")
         let solid = try implicit(after, handle.texture)
@@ -28,14 +28,14 @@ extension TextureOCCTTests {
         let newPart = try #require(solid.textureBase?.source?.solid)
         let side = try #require(newPart.topology.faces.first { $0.kind == .cylinder })
         #expect(await TextureChartCache.shared.bakes(of: newPart, face: side.id) == 1)
-        let circumference = 2 * Double.pi * 11 * cos(30 * Double.pi / 180)
+        let circumference = 2 * Double.pi * 5.5 * cos(30 * Double.pi / 180)
         let count = circumference.rounded()
         #expect(facts(after, handle.texture) == [PayloadFact("Wrap", TextureWording.pitchNote(circumference / count))])
     }
 
     @Test func editingThePitchOrDepthBakesNothing() async throws {
-        var handle = try await KnurledHandle.make(kernel: kernel)
-        let evaluator = Evaluator(registry: BuiltInNodes.registry, kernel: kernel)
+        var handle = try await SmallHandle.get()
+        let evaluator = SmallHandle.evaluator
         let before = try await evaluate(handle.builder, handle.texture, with: evaluator)
         let first = try implicit(before, handle.texture)
         let firstLayer = try #require(layers(first).first)

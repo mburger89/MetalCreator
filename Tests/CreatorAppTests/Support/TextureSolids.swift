@@ -30,10 +30,10 @@ enum TextureSolids {
         return revolve
     }
 
-    /// A torus of major radius 20 and minor radius 6 about Z: a 12 mm circle on a plane through (20, 0, 0), revolved.
+    /// A torus of major radius 10 and minor radius 3 about Z: a 6 mm circle on a plane through (10, 0, 0), revolved.
     static func torus(_ builder: inout GraphBuilder) -> Node {
-        let plane = Plane(origin: Vector3(20, 0, 0), normal: -.unitY, xAxis: .unitX)
-        let circle = builder.add(CircleNode.self, ["diameter": .number(12), "plane": .plane(plane)])
+        let plane = Plane(origin: Vector3(10, 0, 0), normal: -.unitY, xAxis: .unitX)
+        let circle = builder.add(CircleNode.self, ["diameter": .number(6), "plane": .plane(plane)])
         let revolve = builder.add(RevolveNode.self)
         builder.wire(circle, "profile", to: revolve, "profile")
         return revolve
