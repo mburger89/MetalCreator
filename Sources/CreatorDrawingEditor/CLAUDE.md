@@ -12,4 +12,4 @@ Also read:
 
 @../CreatorDrawing/CLAUDE.md
 
-Drawing inspector scrolls: `DrawingInspector` wraps its page in a `ScrollView`, because a dimension's page is taller than the room at 1440 x 900 and an unscrolled one grew the window root and made MetalUI redo the press frame (gap DH-a; `DimensionPressWarmTests` in CreatorAppTests).
+Drawing inspector scrolls: `DrawingInspector` wraps its page in `HuggingScroll` (`CreatorStyle`: a `ScrollView` inside a `ProposalLayout` that is as tall as the page up to the room, so a short page's glass is not full height; gap DH-b; `DrawingInspectorHeightTests`), because a dimension's page is taller than the room at 1440 x 900 and an unscrolled one grew the window root and made MetalUI redo the press frame (gap DH-a; `DimensionPressWarmTests` in CreatorAppTests).

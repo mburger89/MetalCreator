@@ -47,3 +47,5 @@ Themes (custom themes, `.mctheme` files, the theme editor) code is done; its hum
   `nonisolated static func ==`), and `expectEqualityCovers` (`CreatorEditorTests`) fails when a view gains a property its
   test has no variant for. The viewport draws `ViewportModel.theme`, which the
   app shell sets. Themes are app-level, never in `.mcgraph`. Tests: `swift test --filter CreatorStyleTests`.
+
+`HuggingScroll { page }` is a scroll view as tall as its page up to the height offered, then it scrolls (a `ProposalLayout` around `ScrollView`; gap DH-b). Both inspectors use it; a bare `ScrollView` fills the room and `ViewThatFits` is graft-ineligible, so use this for any panel that should hug a short page.
