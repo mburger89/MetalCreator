@@ -360,6 +360,9 @@ typedef struct {
     double u_scale, v_scale;
     double u_period, v_period;
     int degenerate;
+    /// The largest ratio of the singular values of [dS/du / u_scale, dS/dv / v_scale] over a 24 x 24 grid of the range, leaving
+    /// out singular samples (ratio over 25, or a derivative under 1e-9); 1 when none is left.
+    double stretch;
 } occt_face_chart_info;
 /// The parametrization of the face at the 1-based `face_index` (OCCT's indexed face map, as in occt_distances). Returns 1.
 int occt_face_chart_info_of(const occt_shape *shape, int face_index, occt_face_chart_info *out, occt_status *status);
@@ -368,6 +371,11 @@ int occt_face_chart_info_of(const occt_shape *shape, int face_index, occt_face_c
 /// face, kept within half a period of the face's middle on a periodic surface. The caller owns `out`. Returns 1.
 int occt_face_coordinates(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
                           occt_status *status);
+/// occt_face_coordinates with five numbers per point in `out`: u, v, the signed depth, the distance from the point to the face, and
+/// the distance from the face's nearest point to the face's border edges (seam and degenerate edges left out): 0 when the nearest
+/// point is on a border edge or vertex, and -1 when the face has no border edge left (a whole torus). Returns 1.
+int occt_face_texture_samples(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
+                              occt_status *status);
 /// The cross-section of a solid by a plane (section analysis part B): the solid is cut by a planar face on the plane
 /// (BRepAlgoAPI_Common) and each face of the result is a region, tessellated at `tolerance` with every triangle's normal along
 /// `normal`. All regions share `positions` / `indices`; region r owns triangles `region_triangle_offsets[r]` to `[r + 1]`.

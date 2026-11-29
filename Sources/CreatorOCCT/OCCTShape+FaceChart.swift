@@ -29,4 +29,25 @@ extension OCCTShape {
         }
         return result
     }
+
+    /// `faceCoordinates` with the distance to the face and to its border: five numbers per point, u, v, depth, distance and boundary
+    /// (-1 for a face with no border) (`occt_face_texture_samples`). Call under `OCCTKernel.serialized`.
+    func faceTextureSamples(of points: ArraySlice<Vector3>, faceIndex index: Int32) throws(OCCTError) -> [Double] {
+        guard !points.isEmpty else { return [] }
+        var coordinates: [Double] = []
+        coordinates.reserveCapacity(points.count * 3)
+        for point in points {
+            coordinates.append(contentsOf: [point.x, point.y, point.z])
+        }
+        var result = [Double](repeating: 0, count: points.count * 5)
+        let count = Int32(points.count)
+        try Self.check { status in
+            coordinates.withUnsafeBufferPointer { xyz in
+                result.withUnsafeMutableBufferPointer { out in
+                    occt_face_texture_samples(self.raw, index, xyz.baseAddress, count, out.baseAddress, status)
+                }
+            }
+        }
+        return result
+    }
 }
