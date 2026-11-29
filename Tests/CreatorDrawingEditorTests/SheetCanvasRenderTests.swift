@@ -21,7 +21,7 @@ struct SheetCanvasRenderTests {
     }
 
     /// An A4 landscape sheet with one view holding `lines`, centred at (148, 105), shown at `zoom` with its top left at (20, 20).
-    private func open(
+    func open(
         lines: [ProjectedLine], hidden: Bool = false, pending: Bool = false, zoom: Double = 4
     ) async throws -> Fixture {
         var view = DrawingView(
@@ -38,7 +38,7 @@ struct SheetCanvasRenderTests {
         return Fixture(harness: harness, window: window, view: view)
     }
 
-    private func line(
+    func line(
         _ a: Vector2, _ b: Vector2, _ lineClass: LineClass = .sharp, _ visibility: LineVisibility = .visible
     ) -> ProjectedLine {
         ProjectedLine(visibility: visibility, lineClass: lineClass, curve: .line(a, b), source: nil)

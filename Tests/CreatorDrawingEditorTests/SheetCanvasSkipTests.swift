@@ -90,15 +90,14 @@ struct SheetCanvasSkipTests {
             model.primaryChanged(to: s.h.canvas(point.x, point.y), modifiers: [])
             window.window.resetFrameWork()
             window.redraw()
-            // Each layer's upright-text group evaluates too: the dimension's text moved (zoom-text plan R1).
-            #expect(total(window) == 4, "step \(step): the annotation and selection layers, and the text group in each")
+            #expect(total(window) == 2, "step \(step): the annotation and selection layers")
         }
         model.primaryEnded(at: s.h.canvas(start.x, start.y - 2), modifiers: [])
     }
 
-    /// One zoom step's evaluations: the layers (the frame layer, a linework and an annotations layer per view, and the selection
-    /// layer, whose widths and dashes are in screen units: drawings speed R6) plus the upright-text groups, one per layer that
-    /// has upright text, which are skipped within an octave band of the reference zoom (zoom-text plan R1).
+    /// One zoom step's evaluations. Every layer is built at the band's reference zoom and `==` reads that, so a step within a band
+    /// evaluates none of them (the frame layer, a linework and an annotations layer per view, the selection layer): MetalUI re-keys
+    /// text and paths under the shared `scaleEffect` (DZ-a, DZ-b).
     private func zoomStep(_ f: Fixture, to zoom: Double) -> Int {
         f.harness.model.transform = SheetTransform(offset: Vector2(10, 400), zoom: zoom)
         f.window.window.resetFrameWork()
@@ -106,26 +105,22 @@ struct SheetCanvasSkipTests {
         return total(f.window)
     }
 
-    @Test func aZoomWithinABandEvaluatesNoText() async throws {
+    @Test func aZoomWithinABandEvaluatesNoSheetLayer() async throws {
         let f = try await open([Vector2(100, 100), Vector2(300, 100)])
-        let layers = 1 + 2 * f.views.count + 1
         _ = zoomStep(f, to: 1.1)
-        for zoom in [1.2, 1.3] {
-            #expect(zoomStep(f, to: zoom) == layers, "zoom \(zoom): every layer, no upright-text group")
+        _ = zoomStep(f, to: 1.15)
+        for zoom in [1.2, 1.3, 1.35, 1.1] {
+            #expect(zoomStep(f, to: zoom) == 0, "zoom \(zoom): no layer content evaluated")
         }
     }
 
-    @Test func aZoomAcrossABandRebuildsTextOnce() async throws {
+    @Test func aZoomAcrossABandRebuildsEveryLayerOnce() async throws {
         let f = try await open([Vector2(100, 100), Vector2(300, 100)])
         let layers = 1 + 2 * f.views.count + 1
         _ = zoomStep(f, to: 1.3)
-        // One group per layer that has scaled upright text: the frame layer for texts with no view, and each view's annotations.
-        let texts = try #require(f.harness.model.picture?.texts).filter { SheetTextZoom.isScaled($0, zoom: 1.45) }
-        let textLayers = Set(texts.map(\.view)).count
-        #expect(textLayers > 0, "the fixture has upright text")
         let across = zoomStep(f, to: 1.45)
-        #expect(across == layers + textLayers, "upright text rebuilt once per layer: \(across), \(layers) layers, \(textLayers) groups")
-        #expect(zoomStep(f, to: 1.5) == layers, "the next step in the band rebuilds none")
+        #expect(across == layers, "every layer rebuilt at the new reference: \(across) of \(layers)")
+        #expect(zoomStep(f, to: 1.5) == 0, "the next step in the band rebuilds none")
     }
 
     @Test func aPickAfterADragHitsTheRightStroke() throws {
