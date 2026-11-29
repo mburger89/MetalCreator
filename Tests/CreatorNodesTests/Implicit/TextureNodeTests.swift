@@ -7,34 +7,6 @@ import Testing
 
 /// The Texture node (7d-1, surface textures §5) on the Fake kernel's planar boxes, and the Mesh node's detail warning (T12).
 struct TextureNodeTests {
-    /// Box → To Implicit, and the box's extrude to read faces from.
-    struct Rig {
-        var h = Harness()
-        var box: Node
-        var implicit: Node
-
-        init(_ width: Double = 20, _ depth: Double = 10, _ height: Double = 4, tolerance: Double = 0.05) {
-            box = h.box(width, depth, height)
-            implicit = h.add(ToImplicitNode.self, ["tolerance": .number(tolerance)])
-            h.wire(box, "solid", to: implicit, "solid")
-        }
-
-        /// A Texture over `body` with `settings`, wired in.
-        mutating func texture(over body: Node, _ settings: [SocketName: ConstantValue] = [:]) -> Node {
-            let node = h.add(TextureNode.self, ["knurl": .integer(0), "size": .number(1)].merging(settings) { _, given in given })
-            h.wire(body, "implicit", to: node, "body")
-            return node
-        }
-
-        /// The pick of the face of `node`'s solid that looks along `normal`.
-        func pick(_ normal: Vector3 = .unitZ, of node: Node? = nil) async throws -> FacePick {
-            let extrude = node ?? box
-            let solid = try onlySolid(try await h.run([extrude]), extrude)
-            let face = try #require(solid.topology.faces.first { ($0.normal ?? .zero).dot(normal) > 0.999 })
-            return try #require(solid.topology.facePick(for: face.id))
-        }
-    }
-
     /// How many layers the chain of textures down from `solid` holds.
     func layerCount(_ solid: ImplicitSolid) -> Int {
         if case .texture(let body, let layers) = solid { layers.count + layerCount(body) } else { 0 }
@@ -47,20 +19,20 @@ struct TextureNodeTests {
     // MARK: Refusals
 
     @Test func noFacesAskForAPick() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         #expect(try await rig.h.run([node]).error(node) == "Pick the faces to texture: Pick Faces in View…")
     }
 
     @Test func anUnreadableFacesSettingIsRefused() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .number(1))
         #expect(try await rig.h.run([node]).error(node) == TextureWording.unreadable)
     }
 
     @Test func anOffsetBodyIsRefusedInWords() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let offset = rig.h.add(ImplicitOffsetNode.self)
         rig.h.wire(rig.implicit, "implicit", to: offset, "implicit")
         let node = rig.texture(over: offset)
@@ -72,7 +44,7 @@ struct TextureNodeTests {
     }
 
     @Test func aMovedBodyIsRefusedInWords() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let placed = rig.h.add(PlaceNode.self)
         let plane = rig.h.add(PlaneNode.self, ["offset": .number(30)])
         rig.h.wire(rig.implicit, "implicit", to: placed, "implicit")
@@ -86,7 +58,7 @@ struct TextureNodeTests {
     }
 
     @Test func aPickOnAnotherSolidIsRefused() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let other = rig.h.box(30, 30, 30)
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick(of: other)]))
@@ -96,7 +68,7 @@ struct TextureNodeTests {
 
     @Test(arguments: [(1, "Hex"), (2, "Voronoi"), (3, "Image"), (4, "Field")])
     func aPatternNotYetBuiltIsRefusedInWords(_ index: Int, _ name: String) async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit, ["pattern": .integer(index)])
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         #expect(try await rig.h.run([node]).error(node) == "The \(name) pattern isn't available yet; Knurl is the only one so far.")
@@ -107,7 +79,7 @@ struct TextureNodeTests {
         ("knurl", 3, "Choose Straight, Diagonal", "for “knurl”."), ("knurl", -1, "Choose Straight, Diagonal", "for “knurl”."),
     ])
     func anUnknownPatternOrKnurlFormIsRefusedInWords(_ socket: SocketName, _ value: Int, _ start: String, _ end: String) async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit, [socket: .integer(value)])
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let report = try await rig.h.run([node])
@@ -116,10 +88,24 @@ struct TextureNodeTests {
         #expect(report.implicitSolid(node) == nil)
     }
 
+    @Test(arguments: [
+        ("size", 0.1, "“size” must be between 0.2 and 100 mm."), ("size", 101.0, "“size” must be between 0.2 and 100 mm."),
+        ("margin", 0.05, "“margin” must be between 0.1 and 20 mm."), ("margin", 21.0, "“margin” must be between 0.1 and 20 mm."),
+        ("angle", 61.0, "“angle” must be between -60 and 60°."), ("angle", -61.0, "“angle” must be between -60 and 60°."),
+        ("depth", 6.0, "“depth” must be between -5 and 5 mm."), ("depth", -6.0, "“depth” must be between -5 and 5 mm."),
+        ("size", Double.nan, "“size” must be between 0.2 and 100 mm."),
+    ])
+    func aNumberOutsideItsLimitsIsRefusedInWords(_ socket: SocketName, _ value: Double, _ expected: String) async throws {
+        var rig = TextureRig()
+        let node = rig.texture(over: rig.implicit, [socket: .number(value)])
+        rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
+        #expect(try await rig.h.run([node]).error(node) == expected)
+    }
+
     // MARK: Building
 
     @Test func aDepthOfZeroPassesTheBodyThrough() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit, ["depth": .number(0)])
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let report = try await rig.h.run([node, rig.implicit])
@@ -131,7 +117,7 @@ struct TextureNodeTests {
     }
 
     @Test func aFacePickedTwiceIsTexturedOnce() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         let pick = try await rig.pick()
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([pick, pick]))
@@ -140,7 +126,7 @@ struct TextureNodeTests {
     }
 
     @Test func theTopOfABoxIsKnurled() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let report = try await rig.h.run([node, rig.implicit])
@@ -151,6 +137,7 @@ struct TextureNodeTests {
             return
         }
         #expect(made.count == 1 && report.isOK(node))
+        #expect(report.results[node.id]?.facts.isEmpty == true, "no wrap note when the pitch needs no change")
         // The top is at z = 4; Straight grooves of pitch 1 run along Y with a groove centre on x = 0 (the middle), 0.4 deep.
         let point = Vector3(0, 0, 3.8)
         #expect(abs(solid.signedDistance(at: point) - (body.signedDistance(at: point) + 0.4)) < 1e-6)
@@ -158,7 +145,7 @@ struct TextureNodeTests {
 
     /// The Fake's side faces carry no normal, so the second texture takes the bottom (a side face needs OCCT: Task 9).
     @Test func aChainedTextureKeepsTheSourceAndAddsAFace() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let first = rig.texture(over: rig.implicit)
         rig.h.set(first, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let second = rig.texture(over: first)
@@ -172,7 +159,7 @@ struct TextureNodeTests {
     }
 
     @Test func twoTexturesOnTheSameFaceShareTheChartAndBothShow() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let pick = try await rig.pick()
         let first = rig.texture(over: rig.implicit, ["depth": .number(-0.4)])
         rig.h.set(first, NodeSetting.textureFaces, .facePicks([pick]))
@@ -189,8 +176,9 @@ struct TextureNodeTests {
         #expect(abs(two.signedDistance(at: bottom) - one.signedDistance(at: bottom) - 0.2) < 1e-6)
     }
 
-    @Test func aBigFaceCoarsensTheChartAndWarns() async throws {
-        var rig = Rig(150, 100, 10)
+    @Test(.timeLimit(.minutes(2)))
+    func aBigFaceCoarsensTheChartAndWarns() async throws {
+        var rig = TextureRig(65, 65, 10)
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let report = try await rig.h.run([node])
@@ -200,7 +188,7 @@ struct TextureNodeTests {
     }
 
     @Test func aFineToleranceKeepsTheTextureInsideItsChartAndWarnsOfReach() async throws {
-        var rig = Rig(tolerance: 0.001)
+        var rig = TextureRig(tolerance: 0.001)
         let pick = try await rig.pick()
         let shallow = rig.texture(over: rig.implicit, ["depth": .number(-0.4)])
         rig.h.set(shallow, NodeSetting.textureFaces, .facePicks([pick]))
@@ -221,7 +209,7 @@ struct TextureNodeTests {
     // MARK: The Mesh node
 
     @Test func theMeshNodeWarnsWhenTheExportIsTooCoarse() async throws {
-        var rig = Rig()
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         let coarse = rig.h.add(MeshNode.self, ["export resolution": .number(0.2)])
@@ -234,10 +222,21 @@ struct TextureNodeTests {
         #expect(report.isOK(fine), "\(String(describing: report.state(fine)))")
     }
 
+    @Test func aTextureWiredStraightIntoAnOutputWarnsAtTheDefaultExport() async throws {
+        var rig = TextureRig()
+        let node = rig.texture(over: rig.implicit, ["size": .number(0.6)])
+        rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
+        let output = rig.h.add(OutputNode.self, output: true)
+        rig.h.wire(node, "implicit", to: output, "mesh")
+        let message = try #require(try await rig.h.run([output]).warning(output))
+        // Pitch 0.6 has a finest detail of 0.30 mm; the default export is 0.1 mm.
+        #expect(message.contains(TextureWording.detail(0.3)), "\(message)")
+    }
+
     @Test func theDetailWordingRoundsTheResolutionDown() {
-        #expect(TextureWording.detail(0.30, exportResolution: 0.2)
+        #expect(TextureWording.detail(0.30)
             == "The texture's finest detail is 0.30 mm; export at 0.07 mm or finer to keep it.")
-        #expect(TextureWording.detail(0.01, exportResolution: 0.2).hasSuffix("export at 0.01 mm or finer to keep it."))
+        #expect(TextureWording.detail(0.01).hasSuffix("export at 0.01 mm or finer to keep it."))
     }
 
     // MARK: The inspector and the wording
@@ -273,7 +272,8 @@ struct TextureNodeTests {
         #expect(TextureWording.singular == "The face is singular near its axis or a point; the texture fades out there.")
     }
 
-    @Test func theNodeIsInTheLibraryAfterOffset() throws {
+    /// Checks the sockets' defaults in `TextureNode.inputs` (a node is seeded from those, not from `inputValues`).
+    @Test func theNodeIsInTheLibraryAfterOffsetWithItsSocketDefaults() throws {
         let all = BuiltInNodes.all.map { $0.typeID }
         let texture = try #require(all.firstIndex(of: TextureNode.typeID))
         #expect(texture == (try #require(all.firstIndex(of: ImplicitOffsetNode.typeID))) + 1)

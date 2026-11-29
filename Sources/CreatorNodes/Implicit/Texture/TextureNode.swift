@@ -20,6 +20,8 @@ public enum TextureNode: NodeDefinition {
     static let angleRange = -60.0...60.0
     /// Past this the texture is called uneven (T13).
     static let stretchLimit = 1.25
+    /// The largest depth in either direction, in millimetres.
+    static let depthLimit = 5.0
 
     public static let inputs = [
         SocketSpec("body", .implicit),
@@ -64,14 +66,17 @@ public enum TextureNode: NodeDefinition {
         let pattern = try inputs.choice("pattern", options: patterns)
         guard pattern == 0 else { throw NodeError.invalidValue(TextureWording.notYet(patterns[pattern])) }
         let form = KnurlForm(rawValue: try inputs.choice("knurl", options: KnurlForm.options)) ?? .diamond
-        let (size, angle, margin) = (try inputs.number("size"), try inputs.number("angle"), try inputs.number("margin"))
-        guard size.isFinite, angle.isFinite, margin.isFinite else {
-            throw NodeError.invalidValue("“size”, “angle” and “margin” must be numbers.")
-        }
+        let size = try limited("size", sizeRange, unit: " mm", inputs)
+        let angle = try limited("angle", angleRange, unit: "°", inputs)
+        let margin = try limited("margin", marginRange, unit: " mm", inputs)
         let resolved = try TextureFaces.resolve(try TextureFaces.picks(context), on: solid)
         let grading = try await ImplicitGrading.make(try inputs.field("depth"), named: "depth",
                                                     over: ImplicitGrading.region(around: body.bounds), holdsAtZero: false,
                                                     kernel: kernel, context: context)
+        // A graded depth may leave the range the control shows, so the field's own extent is held to it too.
+        guard grading.grading.magnitude <= depthLimit else {
+            throw NodeError.invalidValue("“depth” must be between \(range(-depthLimit...depthLimit)) mm.")
+        }
         if grading.grading.constantValue == 0 {
             return NodeOutputs(["implicit": .implicit(body.reference)], warnings: grading.warnings)
         }
@@ -94,7 +99,21 @@ public enum TextureNode: NodeDefinition {
         return outputs
     }
 
-    /// The knurl's numbers as typed.
+    /// The number `name`, which must be finite and within `limits`.
+    private static func limited(_ name: SocketName, _ limits: ClosedRange<Double>, unit: String, _ inputs: NodeInputs) throws -> Double {
+        let value = try inputs.number(name)
+        guard value.isFinite, limits.contains(value) else {
+            throw NodeError.invalidValue("“\(name)” must be between \(range(limits))\(unit).")
+        }
+        return value
+    }
+
+    /// "0.2 and 100", numbers through `Locale.messages`.
+    private static func range(_ limits: ClosedRange<Double>) -> String {
+        "\(limits.lowerBound.display) and \(limits.upperBound.display)"
+    }
+
+    /// The knurl's numbers, checked.
     private struct Setting {
         var form: KnurlForm
         var size: Double
@@ -102,13 +121,11 @@ public enum TextureNode: NodeDefinition {
         var margin: Double
     }
 
-    /// A layer for each chart, with the notes R6 gives where a pattern was changed to close round its face. The numbers are held to
-    /// their ranges (the pitch to 0.2 to 100 mm, which `KnurlPattern` relies on, and the margin to 0.1 to 20, which a layer requires).
+    /// A layer for each chart, with the notes R6 gives where a pattern was changed to close round its face. The numbers were checked
+    /// against their limits by `limited` (`KnurlPattern` relies on the pitch, a layer on the margin).
     private static func build(_ charts: [TextureChart], _ setting: Setting, depth: Grading) -> (layers: [TextureLayer], notes: [String]) {
-        let pitch = min(max(setting.size, sizeRange.lowerBound), sizeRange.upperBound)
-        let angle = min(max(setting.angle, angleRange.lowerBound), angleRange.upperBound)
-        let margin = min(max(setting.margin, marginRange.lowerBound), marginRange.upperBound)
-        let radians = setting.form == .straight ? 0 : angle * Double.pi / 180
+        let (pitch, margin) = (setting.size, setting.margin)
+        let radians = setting.form == .straight ? 0 : setting.angle * Double.pi / 180
         var layers: [TextureLayer] = []
         var notes: [String] = []
         for chart in charts {

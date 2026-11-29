@@ -48,8 +48,7 @@ public enum TextureWording {
     }
 
     /// T12: the finest detail with 2 decimals and the resolution a quarter of it, rounded down to 0.01 mm and never under it (R7).
-    /// - Parameter exportResolution: the resolution being exported at, which is too coarse; the sentence names the one to use.
-    public static func detail(_ finest: Double, exportResolution: Double) -> String {
+    public static func detail(_ finest: Double) -> String {
         let wanted = max(0.01, (finest / 4 * 100 + 1e-9).rounded(.down) / 100)
         return "The texture's finest detail is \(fixed(finest, 2)) mm; export at \(fixed(wanted, 2)) mm or finer to keep it."
     }

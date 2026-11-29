@@ -44,12 +44,7 @@ public enum MeshNode: NodeDefinition {
         }
         guard preview.isFinite, preview >= 0 else { throw NodeError.invalidValue("“preview resolution” must be 0 (Auto) or more.") }
         let made = try await mesh(solid, exportResolution: export, previewResolution: preview, context: context)
-        var warnings = made.warnings
-        // T12: an export coarser than a quarter of a texture's finest detail loses it.
-        if let detail = solid.finestDetail, export > detail / 4 {
-            warnings.append(TextureWording.detail(detail, exportResolution: export))
-        }
-        return NodeOutputs(["mesh": .mesh(made.mesh)], warnings: warnings)
+        return NodeOutputs(["mesh": .mesh(made.mesh)], warnings: made.warnings)
     }
 
     /// The mesh of `solid` for this run (a `MeshStream` while an export streams), and what is worth saying about how it was made.
@@ -67,6 +62,8 @@ public enum MeshNode: NodeDefinition {
             warnings.append("This part reaches \(reach) mm from the origin; beyond 10,000 mm the GPU's single-precision "
                 + "coordinates blur its surface.")
         }
+        // T12: an export coarser than a quarter of a texture's finest detail loses it.
+        if let detail = solid.finestDetail, exportResolution > detail / 4 { warnings.append(TextureWording.detail(detail)) }
         let progress = context.meshProgress
         do {
             switch context.meshQuality {
