@@ -11,3 +11,5 @@ Drawings speed (layer buckets): `rebuildPicture` builds `DrawingEditorModel.laye
 Also read:
 
 @../CreatorDrawing/CLAUDE.md
+
+Drawing inspector scrolls: `DrawingInspector` wraps its page in a `ScrollView`, because a dimension's page is taller than the room at 1440 x 900 and an unscrolled one grew the window root and made MetalUI redo the press frame (gap DH-a; `DimensionPressWarmTests` in CreatorAppTests).
