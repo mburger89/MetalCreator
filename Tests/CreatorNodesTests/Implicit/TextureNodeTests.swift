@@ -176,12 +176,18 @@ struct TextureNodeTests {
         #expect(abs(two.signedDistance(at: bottom) - one.signedDistance(at: bottom) - 0.2) < 1e-6)
     }
 
-    @Test(.timeLimit(.minutes(2)))
-    func aBigFaceCoarsensTheChartAndWarns() async throws {
-        var rig = TextureRig(65, 65, 10)
+    @Test func aBigFaceCoarsensTheChartAndWarns() async throws {
+        var rig = TextureRig()
         let node = rig.texture(over: rig.implicit)
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
-        let report = try await rig.h.run([node])
+        // The chart of the default rig, then the same run on a cache that allows one sample fewer than it stores: a face "too big".
+        let whole = try await TextureChartCache.$current.withValue(TextureChartCache()) { try await rig.h.run([node]) }
+        let textured = try #require(whole.implicitSolid(node))
+        let stored = try #require(layers(textured).first).chart.mask.storedBlockCount * 512
+        #expect(whole.warning(node) == nil, "\(String(describing: whole.warning(node)))")
+        let report = try await TextureChartCache.$current.withValue(TextureChartCache(maximumSamples: stored - 1)) {
+            try await rig.h.run([node])
+        }
         let message = try #require(report.warning(node))
         #expect(message.contains("The face is big for the texture's chart, so its edges may be soft. "
             + "Texture a smaller face or raise the tolerance."), "\(message)")

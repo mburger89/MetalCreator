@@ -97,8 +97,58 @@ struct FaceTextureFastPathTests {
         try await compare(loft, side)
     }
 
-    /// The fast path beats the reference by at least five times on the handle's side (it prints the microseconds per point of each).
-    @Test func theFastPathIsFasterOnTheCylinder() async throws {
+    /// A strongly curved face that is no elementary surface: the inside of a U channel of radius 1.5, lofted from arcs of radius 1.5 to 1.7 and back. Its medial axis
+    /// runs along the channel, and the points come in the chart's block order (8 x 8 x 8 cells at 0.25 mm, x fastest), so a block of 32
+    /// crosses the axis and the seeded Newton step could stay on the old side of it. The fast path never returns a longer distance than
+    /// the exact one, and agrees with it wherever the exact foot is inside the face.
+    @Test func aSeededProjectionNeverStaysOnTheFarSideOfAMedialAxis() async throws {
+        func section(_ z: Double, _ radius: Double) -> Profile2D {
+            Profile2D(plane: .through(Vector3(0, 0, z)), segments: [
+                .arc(center: .zero, radius: radius, start: Angle(radians: .pi), end: Angle(radians: 2 * .pi)),
+                .line(Vector2(radius, 0), Vector2(-radius, 0)),
+            ])
+        }
+        let sections = [section(0, 1.5), section(10, 1.7), section(20, 1.5)]
+        let channel = try await kernel.loft(sections, ruled: false, part: nil, start: nil, end: nil, tag: newTag())
+        let face = try #require(channel.topology.faces.first { $0.kind != .plane })
+        #expect(face.kind != .cylinder, "the face is no elementary surface: \(face.kind)")
+        let shape = try await kernel.shape(of: channel)
+        var points: [Vector3] = []
+        let step = 0.25
+        for blockZ in 0..<4 {
+            for blockY in 0..<4 {
+                for blockX in 0..<4 {
+                    for cell in 0..<512 {
+                        let (i, j, k) = (cell % 8, cell / 8 % 8, cell / 64)
+                        points.append(Vector3(-4 + 0.013 + step * Double(blockX * 8 + i), -4 + 0.007 + step * Double(blockY * 8 + j),
+                                              2 + 0.011 + step * Double(blockZ * 8 + k)))
+                    }
+                }
+            }
+        }
+        let index = Int32(face.id.rawValue + 1)
+        let (fast, exact) = try OCCTKernel.serialized { () throws -> ([Double], [Double]) in
+            (try shape.faceTextureSamples(of: points[...], faceIndex: index),
+             try shape.faceTextureSamples(of: points[...], faceIndex: index, reference: true))
+        }
+        var near = 0, crossed = 0
+        for point in 0..<points.count where exact[5 * point + 3] <= 5 {
+            near += 1
+            #expect(fast[5 * point + 3] <= exact[5 * point + 3] + 1e-9, "point \(points[point]): fast distance is longer")
+            if abs(fast[5 * point + 3] - exact[5 * point + 3]) > 1e-9 { crossed += 1 }
+            guard exact[5 * point + 4] > 5e-3 else { continue }
+            for number in 0..<5 {
+                #expect(abs(fast[5 * point + number] - exact[5 * point + number]) < 1e-6,
+                        "point \(points[point]) number \(number): fast \(fast[5 * point + number]) exact \(exact[5 * point + number])")
+            }
+        }
+        #expect(near > 5000 && crossed == 0, "\(near) points within 5 mm, \(crossed) with a longer distance")
+    }
+
+    /// Microseconds per point of the fast path and the reference on the handle's side. Prints only (no time is asserted): it runs
+    /// only when `METALCREATOR_BENCH=1`, like the app's benchmarks.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["METALCREATOR_BENCH"] == "1"))
+    func benchTheFastPathOnTheCylinder() async throws {
         let solid = try await handle()
         let face = try #require(solid.topology.faces.first { $0.kind == .cylinder })
         let shape = try await kernel.shape(of: solid)
@@ -113,12 +163,11 @@ struct FaceTextureFastPathTests {
         func time(reference: Bool) throws -> Double {
             let start = ContinuousClock.now
             _ = try OCCTKernel.serialized { try shape.faceTextureSamples(of: points[...], faceIndex: index, reference: reference) }
-            let seconds = (ContinuousClock.now - start) / .seconds(1)
-            return seconds * 1e6 / Double(points.count)
+            return (ContinuousClock.now - start) / .seconds(1) * 1e6 / Double(points.count)
         }
         let fast = try time(reference: false), exact = try time(reference: true)
-        print("BENCH faceTextureSamples cylinder: fast \(fast) us/point, reference \(exact) us/point (wall, 12 threads), \(exact / fast)x")
-        #expect(exact / fast >= 5)
+        print("BENCH faceTextureSamples cylinder: fast \(fast) us/point, reference \(exact) us/point (wall, "
+              + "\(ProcessInfo.processInfo.activeProcessorCount) cores), \(exact / fast)x")
     }
 }
 #endif

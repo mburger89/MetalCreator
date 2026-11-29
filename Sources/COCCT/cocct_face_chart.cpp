@@ -5,10 +5,14 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepExtrema_SupportType.hxx>
 #include <BRepAdaptor_Curve.hxx>
+#include <BndLib_Add3dCurve.hxx>
+#include <Bnd_Box.hxx>
 #include <BRepGProp_Face.hxx>
 #include <Extrema_ExtPC.hxx>
 #include <BRepTopAdaptor_FClass2d.hxx>
 #include <TopAbs_State.hxx>
+#include <TopExp.hxx>
+#include <TopoDS_Vertex.hxx>
 #include <BRep_Builder.hxx>
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
@@ -55,16 +59,25 @@ struct RimEdge {
     BRepAdaptor_Curve curve;
     Extrema_ExtPC extrema;
     gp_Pnt first_end, last_end;
+    /// The edge's bounding box, which lower-bounds the distance to it.
+    Bnd_Box box;
 
     explicit RimEdge(const TopoDS_Edge &edge) : curve(edge) {
+        BndLib_Add3dCurve::Add(curve, 1e-6, box);
         extrema.Initialize(curve, curve.FirstParameter(), curve.LastParameter(), 1e-10);
         first_end = curve.Value(curve.FirstParameter());
         last_end = curve.Value(curve.LastParameter());
     }
 
-    /// The distance from `point` to the edge, or a negative number when OCCT could not find it.
-    double distance(const gp_Pnt &point) {
-        double best = std::min(point.Distance(first_end), point.Distance(last_end));
+    /// The distance from `point` to the edge when it is under `bound` (else `bound`, which the caller already has); negative when OCCT
+    /// could not find it. An edge whose box is `bound` or more away is skipped.
+    double distance(const gp_Pnt &point, double bound) {
+        Bnd_Box at;
+        at.Add(point);
+        if (box.Distance(at) >= bound) {
+            return bound;
+        }
+        double best = std::min({bound, point.Distance(first_end), point.Distance(last_end)});
         extrema.Perform(point);
         if (!extrema.IsDone()) {
             return -1;
@@ -105,6 +118,17 @@ struct FaceCoordinatesJob {
     /// An edge that borders the face: not degenerate (a pole) and not a seam (one the face meets twice).
     bool is_rim_edge(const TopoDS_Edge &edge) const {
         return !BRep_Tool::Degenerated(edge) && !BRep_Tool::IsClosed(edge, face);
+    }
+
+    /// A vertex of the face where every face edge is degenerate or a seam (a cone's apex, a sphere's pole): inside the face, no border.
+    bool is_interior_vertex(const TopoDS_Vertex &vertex) const {
+        for (TopExp_Explorer edges(face, TopAbs_EDGE); edges.More(); edges.Next()) {
+            const TopoDS_Edge edge = TopoDS::Edge(edges.Current());
+            if (is_rim_edge(edge) && (TopExp::FirstVertex(edge).IsSame(vertex) || TopExp::LastVertex(edge).IsSame(vertex))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     int blocks() const { return (count + block - 1) / block; }
@@ -204,6 +228,8 @@ struct FaceCoordinatesJob {
                     if (distance.SupportTypeShape2(1) == BRepExtrema_IsOnEdge) {
                         // The nearest point is on a seam or a pole, which is no border: it lies inside the face.
                         inside = !is_rim_edge(TopoDS::Edge(distance.SupportOnShape2(1)));
+                    } else if (distance.SupportTypeShape2(1) == BRepExtrema_IsVertex) {
+                        inside = is_interior_vertex(TopoDS::Vertex(distance.SupportOnShape2(1)));
                     }
                 }
                 gp_Pnt on;
@@ -228,7 +254,7 @@ struct FaceCoordinatesJob {
                             if (!reference) {
                                 nearest_rim = std::numeric_limits<double>::max();
                                 for (const auto &edge : rim_edges) {
-                                    const double found = edge->distance(nearest);
+                                    const double found = edge->distance(nearest, nearest_rim);
                                     if (found < 0) {
                                         nearest_rim = -1;
                                         break;

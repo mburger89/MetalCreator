@@ -67,11 +67,10 @@ enum SmallHandle {
         private var task: Task<KnurledHandle.Made, any Error>?
 
         func get() async throws -> KnurledHandle.Made {
-            if task == nil {
-                task = Task { try await KnurledHandle.make(kernel: SmallHandle.kernel, radius: 5, length: 10, chamfer: 1,
-                                                           evaluator: SmallHandle.evaluator) }
-            }
-            return try await task!.value // swiftlint:disable:this force_unwrapping
+            let task = self.task ?? Task { try await KnurledHandle.make(kernel: SmallHandle.kernel, radius: 5, length: 10, chamfer: 1,
+                                                                        evaluator: SmallHandle.evaluator) }
+            self.task = task
+            return try await task.value
         }
     }
 }

@@ -145,7 +145,7 @@ public enum TextureNode: NodeDefinition {
     private static func charts(of faces: ArraySlice<FaceID>, base: DistanceBlocks, bandDepth: Double, kernel: any Kernel,
                                done: [TextureChart]) async throws -> [TextureChart] {
         guard let face = faces.first else { return done }
-        let chart = try await TextureChartCache.shared.chart(for: base, face: face, bandDepth: bandDepth, kernel: kernel)
+        let chart = try await TextureChartCache.current.chart(for: base, face: face, bandDepth: bandDepth, kernel: kernel)
         return try await charts(of: faces.dropFirst(), base: base, bandDepth: bandDepth, kernel: kernel, done: done + [chart])
     }
 }

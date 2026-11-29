@@ -8,8 +8,8 @@ import Foundation
 import Testing
 @testable import CreatorOCCT
 
-/// The Texture node (7d-1, surface textures §5) on real OpenCascade solids through the real Evaluator: the knurled handle (the small one, Ø10 × 10 mm chamfered 0.5, shared: see `SmallHandle`), a plate a
-/// millimetre thick, a lofted B-spline face, a cone and a torus. The Fake kernel has no normals on side faces, so these are where the
+/// The Texture node (7d-1, surface textures §5) on real OpenCascade solids through the real Evaluator: the knurled handle (the small one, Ø10 × 10 mm chamfered 1, shared: see
+/// `SmallHandle`), a plate a millimetre thick, a lofted B-spline face, a cone and a torus. The Fake kernel has no normals on side faces, so these are where the
 /// curved faces are tried. Charts are counted per solid and face (`TextureChartCache.bakes(of:face:)`), never by global counts.
 struct TextureOCCTTests {
     let kernel = OCCTKernel()
@@ -219,7 +219,7 @@ struct TextureOCCTTests {
             let p = point(radius: 5, angle: 0.01 * Double(index), z: 7.5)
             cut = max(cut, abs(solid.signedDistance(at: p) - body.signedDistance(at: p)))
         }
-        #expect(cut > 0.05, "the cone is cut by \(cut)")
+        #expect(cut > 0.3, "the cone is cut by \(cut)")
     }
 
     @Test func aTorusClosesBothWays() async throws {

@@ -376,7 +376,8 @@ int occt_face_coordinates(const occt_shape *shape, int face_index, const double 
 /// point is on a border edge or vertex, and -1 when the face has no border edge left (a whole torus). Returns 1.
 int occt_face_texture_samples(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
                               occt_status *status);
-/// occt_face_texture_samples measured only with BRepExtrema_DistShapeShape (the slow, exact path the fast one is tested against).
+/// For tests only: occt_face_texture_samples measured only with BRepExtrema_DistShapeShape (the slow path the fast one is tested
+/// against). Nothing in the app calls it.
 int occt_face_texture_samples_reference(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
                                         occt_status *status);
 /// The cross-section of a solid by a plane (section analysis part B): the solid is cut by a planar face on the plane

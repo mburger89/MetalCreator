@@ -42,7 +42,12 @@ public actor TextureChartCache {
         var leaving = 0
     }
 
+    /// The cache the Texture node uses (a test gives a run its own, with a smaller `maximumSamples`).
+    @TaskLocal public static var current = TextureChartCache.shared
+
     public let capacity: Int
+    /// The cap on the samples a chart stores, passed to every bake this cache makes.
+    public let maximumSamples: Int
     private var inFlight: [Slot: Flight] = [:]
     private var entries: [Slot: Entry] = [:]
     private var perFace: [Count: Int] = [:]
@@ -50,8 +55,9 @@ public actor TextureChartCache {
     /// How many charts have been measured (a hit doesn't count). For a private cache in its own test only.
     public private(set) var bakeCount = 0
 
-    public init(capacity: Int = 256 * 1024 * 1024) {
+    public init(capacity: Int = 256 * 1024 * 1024, maximumSamples: Int = TextureChart.maximumSamples) {
         self.capacity = capacity
+        self.maximumSamples = maximumSamples
     }
 
     public var entryCount: Int { entries.count }
@@ -87,9 +93,11 @@ public actor TextureChartCache {
         } else {
             slot = Slot(key: key, band: bandDepth)
             id = UUID()
+            let cap = maximumSamples
             let task = Task { [self] in
                 do {
-                    let chart = try await TextureChartBaker.bake(blocks: blocks, face: face, bandDepth: bandDepth, kernel: kernel)
+                    let chart = try await TextureChartBaker.bake(blocks: blocks, face: face, bandDepth: bandDepth, kernel: kernel,
+                                                              maximumSamples: cap)
                     store(chart, slot, id, solid: source.solid)
                     return chart
                 } catch {
