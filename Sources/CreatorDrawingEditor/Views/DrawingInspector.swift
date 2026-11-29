@@ -15,7 +15,7 @@ public struct DrawingInspector: Component {
     public var content: some ElementGroup {
         let colors = DrawingColors(themes)
         if let sheet = model.sheet {
-            // A page taller than the window's room scrolls instead of growing the window's root layout: a dimension's page is 20 mm
+            // A page taller than the window's room scrolls instead of growing the window's root layout: a dimension's page is 20 points
             // too tall at 1440 × 900, which re-laid the whole window, moved the sheet canvas's clip and made MetalUI redo the frame
             // and quarantine the sheet's layers for eight builds (docs/metalui-gaps.md DH-a; `DimensionPressWarmTests`).
             ScrollView { page(of: sheet, colors: colors) }

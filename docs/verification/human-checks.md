@@ -2615,3 +2615,4 @@ the Output selected so the part is shown.
 - [ ] **DR5-12 Keys.** The keys B and P over the sheet pick their tools. **Observed:**
 - [ ] **DR5-13 Linux and Windows.** The assembly page's PDF and SVG SHA-256 equal the Mac's. **Observed:**
 - [ ] **DR5-14 Drag speed.** On a ten-part sheet with its balloons and parts list, drag a dimension, a balloon and a view: each follows the pointer without lag, and on release the dragged item's figure (a dimension's number, a balloon's part number) is unchanged. **Observed:**
+- [ ] **DR5-15 Drawing inspector height.** In a drawing, select nothing (the sheet's page), then a view, then a dimension: the inspector's glass now runs the window's full height (a `ScrollView`, gap DH-b) and a dimension's page scrolls rather than being cut off at the window's foot; nothing else in the window moves when a dimension is pressed. **Observed:**
