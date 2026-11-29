@@ -8,6 +8,7 @@ public struct TextureLayer: Hashable, Sendable {
     public let margin: Double
 
     public init(chart: TextureChart, pattern: TexturePattern, depth: Grading, margin: Double) {
+        precondition(margin > 0, "the margin divides the border distance, so it must be positive (the node limits it to 0.1 to 20)")
         self.chart = chart
         self.pattern = pattern
         self.depth = depth

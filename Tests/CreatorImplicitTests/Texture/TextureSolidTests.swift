@@ -66,6 +66,10 @@ struct TextureSolidTests {
         #expect(abs(half.term - depth * CPUEvaluation.smoothstep(half.boundary)) < 1e-9)
         #expect(abs(CPUEvaluation.smoothstep(0.5) - 0.5) < 1e-15)
         #expect(abs(half.term - depth * 0.5) < 1e-6)
+        // S is a smoothstep, not a ramp: at a quarter of the margin it is 0.15625, where a linear ramp would give 0.25.
+        let quarter = term(at: 10 - kappa - 0.25)
+        #expect(abs(quarter.boundary - 0.25) < 1e-6)
+        #expect(abs(quarter.term - depth * 0.15625) < 1e-6)
         let edge = term(at: 10 - kappa + 0.5)
         #expect(edge.term == 0)
     }
@@ -106,6 +110,26 @@ struct TextureSolidTests {
         for index in points.indices {
             #expect(abs(values[index] - value(solid, nudged[index])) <= lipschitz * gap * (1 + 1e-9))
         }
+    }
+
+    @Test func theLayerTermIsR8sFormula() {
+        for fixture in [SyntheticTexture.defaultCylinder, SyntheticTexture.defaultPlate] {
+            let layer = TextureFixtures.layer(fixture, depth: TextureFixtures.gradedDepth, margin: 0.7)
+            let chart = fixture.chart
+            let expected = 0.4 * (chart.maskSlope + 1.5 * chart.boundarySlope / 0.7) + 0.8 / 20 + 1 * chart.coordinateSlope
+            #expect(abs(layer.lipschitz - expected) < 1e-12)
+            #expect(ImplicitSolid.texture(fixture.body, [layer, layer]).lipschitz == fixture.body.lipschitz + 2 * layer.lipschitz)
+        }
+    }
+
+    @Test func layersSumTheirBoundsAndReach() {
+        let fixture = SyntheticTexture.defaultCylinder
+        let raised = TextureFixtures.layer(fixture, depth: .constant(0.5))
+        let solid = ImplicitSolid.texture(fixture.body, [raised, raised])
+        #expect(solid.bounds == ImplicitSolid.grown(fixture.body.bounds, by: 1))
+        let blocks = BlocksFixture.make(origin: Vector3(-12, -12, -12), spacing: 1, blocks: 2, band: 3) { $0.length - 5 }
+        let baked = ImplicitSolid.baked(blocks, label: "band")
+        #expect(abs(ImplicitSolid.texture(baked, [raised, raised]).exactReach - 2) < 1e-12)
     }
 
     @Test func boundsGrowByARaisedDepthOnly() {

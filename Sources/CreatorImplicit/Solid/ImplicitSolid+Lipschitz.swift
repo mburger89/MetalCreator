@@ -2,7 +2,8 @@ extension ImplicitSolid {
     /// A constant L ≥ 1 with |f(a) − f(b)| ≤ L · |a − b| (implicit spec §2.1, §3.3). Primitives and moves are exact; a baked
     /// distance has the slope bound of its interpolation (`DistanceBlocks.lipschitz`). A smooth blend takes the largest of its children's plus the blend radius's slope times the continuity's `dipSlope` (the blend term
     /// changes by at most that per unit of k: a quarter for G1). An offset or a shell takes its child's times one plus the slope of its
-    /// distance. An isosurface divides the field's slope by `maxSlope`.
+    /// distance. An isosurface divides the field's slope by `maxSlope`. A texture takes its body's plus the sum of its layers'
+    /// terms (`TextureLayer.lipschitz`, R8), because the masks of adjacent faces overlap near shared edges.
     public var lipschitz: Double {
         switch self {
         case .sphere, .box, .cylinder:
@@ -33,7 +34,7 @@ extension ImplicitSolid {
 
     /// How far from the surface the value is the true distance (infinite for an analytic solid). A baked distance is exact within
     /// its band, and an offset or a shell reads the child that far plus its own distance, so they shorten it. Shell and Offset warn
-    /// when their distance reaches past it.
+    /// when their distance reaches past it. A texture shortens it by the sum of its layers' largest depths, for the same overlap.
     public var exactReach: Double {
         switch self {
         case .sphere, .box, .cylinder, .isosurface, .tpms, .struts, .voronoi:
@@ -49,7 +50,7 @@ extension ImplicitSolid {
         case .baked(let blocks, _):
             return blocks.band
         case .texture(let body, let layers):
-            return max(0, body.exactReach - (layers.map(\.depth.magnitude).max() ?? 0))
+            return max(0, body.exactReach - layers.reduce(0) { $0 + $1.depth.magnitude })
         }
     }
 }

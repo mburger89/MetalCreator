@@ -3,7 +3,7 @@ import CreatorGeometry
 extension ImplicitSolid {
     /// A box that contains the surface (implicit spec §2.1). A smooth union may bulge a quarter of its blend radius past its
     /// children, an offset or a shell grows by its largest distance, and an intersection can be empty (then a zero-size box at the
-    /// first child's centre).
+    /// first child's centre). A texture grows by the sum of its layers' raised depths, because the masks of adjacent faces overlap.
     public var bounds: BoundingBox {
         switch self {
         case .sphere(let radius):
@@ -39,7 +39,7 @@ extension ImplicitSolid {
         case .isosurface(_, _, _, let region):
             return region
         case .texture(let body, let layers):
-            return Self.grown(body.bounds, by: max(0, layers.map(\.depth.range.upperBound).max() ?? 0))
+            return Self.grown(body.bounds, by: layers.reduce(0) { $0 + max(0, $1.depth.range.upperBound) })
         case .tpms(let lattice):
             return lattice.region
         case .struts(let lattice):

@@ -49,11 +49,11 @@ struct ImplicitSolidPropertyTests {
         let solid = fixture.solid
         let region = ImplicitSolid.grown(solid.bounds, by: 1)
         // Half the pairs are far apart anywhere in the bounds; half are close and inside the chart's box, where the texture is.
-        let far = Self.points(in: region, count: 20_000, stream: 31), farPartner = Self.points(in: region, count: 20_000, stream: 32)
-        let near = Self.points(in: fixture.box, count: 20_000, stream: 33)
-        let offsets = Self.points(in: BoundingBox(min: Vector3(-0.3, -0.3, -0.3), max: Vector3(0.3, 0.3, 0.3)), count: 20_000, stream: 34)
-        let first = Array(far.prefix(10_000)) + near.prefix(10_000)
-        let second = Array(farPartner.prefix(10_000)) + zip(near, offsets).prefix(10_000).map { $0 + $1 }
+        let far = Self.points(in: region, count: 10_000, stream: 31), farPartner = Self.points(in: region, count: 10_000, stream: 32)
+        let near = Self.points(in: fixture.box, count: 10_000, stream: 33)
+        let offsets = Self.points(in: BoundingBox(min: Vector3(-0.3, -0.3, -0.3), max: Vector3(0.3, 0.3, 0.3)), count: 10_000, stream: 34)
+        let first = far + near
+        let second = farPartner + zip(near, offsets).map { $0 + $1 }
         let (a, b) = (solid.signedDistances(at: first), solid.signedDistances(at: second))
         var worst = 0.0
         for index in first.indices {
