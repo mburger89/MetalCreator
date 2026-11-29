@@ -43,7 +43,8 @@ extension DrawingBench {
 
     /// drawing-drag-warm: the ten-part sheet with ten balloons and the parts list plus one dimension, the dimension pressed on and
     /// dragged in 60 steps of 0.5 mm through the editor's input path (`primaryChanged`, so the host's `storeDrawing` and its
-    /// refresh run). Each step's figure is that call plus a warm frame; settling is outside the timer.
+    /// refresh run). Each step's figure is that call plus a warm frame; settling is outside the timer. The press's own frame is a
+    /// separate `press-frame` line, so the drag line is drag steps only.
     @Test func draggingADimensionOnTheAssemblySheetWarm() async throws {
         guard Bench.requireRelease() else { return }
         let app = AppModel(kernel: OCCTKernel())
@@ -58,6 +59,12 @@ extension DrawingBench {
         let warm = try await WarmBenchWindow(model: app)
         let drag = try DimensionDragFixture.press(app, dimension)
         let clock = ContinuousClock()
+        // The press's own frame, timed apart so the drag line holds drag steps only; the steps follow it at once, as in the app,
+        // so anything the press leaves behind (a redo's quarantine) still shows in them.
+        await app.settle()
+        var press = BenchSamples("drawing-drag-warm press-frame (the frame after the press, ten parts, ten balloons, parts list)")
+        press.append(warm.timedFrame())
+        await app.settle()
         var cpu = BenchSamples("drawing-drag-warm step-cpu (primaryChanged + warm frame, ten parts, ten balloons, parts list)")
         for step in 1...Self.steps {
             let start = clock.now
@@ -70,6 +77,7 @@ extension DrawingBench {
         let outcome = await drag.release(at: Double(Self.steps) * 0.5)
         #expect(abs(abs(outcome.moved) - 30) < 1e-6, "the dimension moved 30 mm: \(outcome.moved)")
         #expect(outcome.balloonsHeld == 10 && outcome.balloonsUnchanged, "every balloon stayed held")
+        print(press.line(budget: Bench.frameBudget))
         print(cpu.line(budget: Bench.frameBudget))
     }
 }

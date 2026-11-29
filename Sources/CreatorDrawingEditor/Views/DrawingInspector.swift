@@ -1,3 +1,4 @@
+import CreatorDrawing
 import CreatorStyle
 import MetalUI
 
@@ -14,24 +15,33 @@ public struct DrawingInspector: Component {
     public var content: some ElementGroup {
         let colors = DrawingColors(themes)
         if let sheet = model.sheet {
-            let chosen = sheet.views.filter { model.selection.contains($0.id) }
-            if !model.selectedAnnotations.isEmpty {
-                AnnotationInspector(model: model, sheet: sheet, colors: colors, views: chosen.count)
-            } else if chosen.count == 1, let view = chosen.first {
-                ViewInspector(model: model, sheet: sheet, view: view, colors: colors)
-                    .id(view.id.rawValue.uuidString)
-            } else if chosen.count > 1 {
-                VStack(alignment: .leading, spacing: Pixels(8)) {
-                    Text("\(chosen.count) views selected").font(.headline).foregroundStyle(colors.primary.color)
-                    Button("Delete") { model.deleteSelection() }
-                }
-                .frame(width: drawingInspectorWidth.px)
-            } else {
-                SheetInspector(model: model, sheet: sheet, colors: colors)
-            }
+            // A page taller than the window's room scrolls instead of growing the window's root layout: a dimension's page is 20 points
+            // too tall at 1440 × 900, which re-laid the whole window, moved the sheet canvas's clip and made MetalUI redo the frame
+            // and quarantine the sheet's layers for eight builds (docs/metalui-gaps.md DH-a; `DimensionPressWarmTests`). `HuggingScroll`
+            // keeps a short page's glass as short as the page (DH-b).
+            HuggingScroll { page(of: sheet, colors: colors) }
         } else {
             Text("No sheets yet").font(.callout).foregroundStyle(colors.secondary.color)
                 .frame(width: drawingInspectorWidth.px, alignment: .leading)
+        }
+    }
+
+    @ElementBuilder
+    private func page(of sheet: DrawingSheet, colors: DrawingColors) -> some ElementGroup {
+        let chosen = sheet.views.filter { model.selection.contains($0.id) }
+        if !model.selectedAnnotations.isEmpty {
+            AnnotationInspector(model: model, sheet: sheet, colors: colors, views: chosen.count)
+        } else if chosen.count == 1, let view = chosen.first {
+            ViewInspector(model: model, sheet: sheet, view: view, colors: colors)
+                .id(view.id.rawValue.uuidString)
+        } else if chosen.count > 1 {
+            VStack(alignment: .leading, spacing: Pixels(8)) {
+                Text("\(chosen.count) views selected").font(.headline).foregroundStyle(colors.primary.color)
+                Button("Delete") { model.deleteSelection() }
+            }
+            .frame(width: drawingInspectorWidth.px)
+        } else {
+            SheetInspector(model: model, sheet: sheet, colors: colors)
         }
     }
 }
