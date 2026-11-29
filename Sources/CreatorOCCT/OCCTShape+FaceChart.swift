@@ -31,8 +31,9 @@ extension OCCTShape {
     }
 
     /// `faceCoordinates` with the distance to the face and to its border: five numbers per point, u, v, depth, distance and boundary
-    /// (-1 for a face with no border) (`occt_face_texture_samples`). Call under `OCCTKernel.serialized`.
-    func faceTextureSamples(of points: ArraySlice<Vector3>, faceIndex index: Int32) throws(OCCTError) -> [Double] {
+    /// (-1 for a face with no border) (`occt_face_texture_samples`; `reference` takes the exact BRepExtrema path alone, for tests). Call under `OCCTKernel.serialized`.
+    func faceTextureSamples(of points: ArraySlice<Vector3>, faceIndex index: Int32,
+                            reference: Bool = false) throws(OCCTError) -> [Double] {
         guard !points.isEmpty else { return [] }
         var coordinates: [Double] = []
         coordinates.reserveCapacity(points.count * 3)
@@ -44,7 +45,10 @@ extension OCCTShape {
         try Self.check { status in
             coordinates.withUnsafeBufferPointer { xyz in
                 result.withUnsafeMutableBufferPointer { out in
-                    occt_face_texture_samples(self.raw, index, xyz.baseAddress, count, out.baseAddress, status)
+                    if reference {
+                        return occt_face_texture_samples_reference(self.raw, index, xyz.baseAddress, count, out.baseAddress, status)
+                    }
+                    return occt_face_texture_samples(self.raw, index, xyz.baseAddress, count, out.baseAddress, status)
                 }
             }
         }

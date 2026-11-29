@@ -4,7 +4,11 @@
 #include <BRepBuilderAPI_MakeVertex.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepExtrema_SupportType.hxx>
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepGProp_Face.hxx>
+#include <Extrema_ExtPC.hxx>
+#include <BRepTopAdaptor_FClass2d.hxx>
+#include <TopAbs_State.hxx>
 #include <BRep_Builder.hxx>
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
@@ -20,8 +24,11 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <limits>
 #include <mutex>
+#include <memory>
 #include <string>
+#include <vector>
 
 using namespace cocct;
 
@@ -43,6 +50,34 @@ double wrapped(double value, double middle, double period) {
     return middle + (value - middle) - period * std::round((value - middle) / period);
 }
 
+/// One border edge, ready to measure a point against: its curve, the extrema of a point against that curve and its two ends.
+struct RimEdge {
+    BRepAdaptor_Curve curve;
+    Extrema_ExtPC extrema;
+    gp_Pnt first_end, last_end;
+
+    explicit RimEdge(const TopoDS_Edge &edge) : curve(edge) {
+        extrema.Initialize(curve, curve.FirstParameter(), curve.LastParameter(), 1e-10);
+        first_end = curve.Value(curve.FirstParameter());
+        last_end = curve.Value(curve.LastParameter());
+    }
+
+    /// The distance from `point` to the edge, or a negative number when OCCT could not find it.
+    double distance(const gp_Pnt &point) {
+        double best = std::min(point.Distance(first_end), point.Distance(last_end));
+        extrema.Perform(point);
+        if (!extrema.IsDone()) {
+            return -1;
+        }
+        for (int i = 1; i <= extrema.NbExt(); ++i) {
+            if (extrema.IsMin(i)) {
+                best = std::min(best, std::sqrt(std::max(0.0, extrema.SquareDistance(i))));
+            }
+        }
+        return best;
+    }
+};
+
 /// The nearest point of a face to each point of a run, in blocks that OCCT's own thread pool shares out. Each block builds its own
 /// extrema, surface-analysis and normal objects, so the threads share only the face, which they read and never change.
 struct FaceCoordinatesJob {
@@ -60,6 +95,10 @@ struct FaceCoordinatesJob {
     mutable std::string message;
     /// True for `occt_face_texture_samples`: five numbers per point (u, v, depth, distance, boundary), not three.
     bool with_boundary = false;
+    /// True to measure every point with `BRepExtrema_DistShapeShape` only (the slow path, kept as the test's reference).
+    bool reference = false;
+    /// Classifies a (u, v) against the face's wires; built once per call and only read by the blocks. Null: no fast path.
+    const BRepTopAdaptor_FClass2d *classifier = nullptr;
 
     int stride() const { return with_boundary ? 5 : 3; }
 
@@ -88,6 +127,7 @@ struct FaceCoordinatesJob {
             BRepGProp_Face properties(face);
             // The boundary edges, once per block: the edges of the face that are neither degenerate nor a seam.
             BRepExtrema_DistShapeShape boundary_distance;
+            std::vector<std::unique_ptr<RimEdge>> rim_edges;
             bool has_boundary = false;
             if (with_boundary) {
                 BRep_Builder builder;
@@ -99,33 +139,72 @@ struct FaceCoordinatesJob {
                         continue;
                     }
                     builder.Add(rim, edge);
+                    rim_edges.push_back(std::make_unique<RimEdge>(edge));
                     has_boundary = true;
                 }
                 if (has_boundary) {
                     boundary_distance.LoadS2(rim);
                 }
             }
+            gp_Pnt2d previous;
+            bool have_previous = false;
             const int end = std::min(count, (index + 1) * block);
             for (int i = index * block; i < end; ++i) {
                 const gp_Pnt point(points[3 * i], points[3 * i + 1], points[3 * i + 2]);
-                distance.LoadS1(BRepBuilderAPI_MakeVertex(point).Vertex());
-                if (!distance.Perform() || !distance.IsDone() || distance.NbSolution() < 1) {
-                    throw user_error("OCCT could not project a point onto the face");
+                gp_Pnt nearest;
+                double u = 0, v = 0, distance_value = 0;
+                // Whether the nearest point is strictly inside the face (not on a border edge, a vertex or a seam).
+                bool inside = false;
+                bool done = false;
+                if (classifier && !reference) {
+                    // The fast path: the nearest point of the face's surface, seeded by the previous point's (u, v) as the points
+                    // come in block order; it is the face's nearest point when it lies strictly inside the face.
+                    const gp_Pnt2d found = have_previous ? analysis.NextValueOfUV(previous, point, 1e-9) : analysis.ValueOfUV(point, 1e-9);
+                    double fu = found.X(), fv = found.Y();
+                    if (u_periodic) {
+                        fu = wrapped(fu, u_middle, u_period);
+                    }
+                    if (v_periodic) {
+                        fv = wrapped(fv, v_middle, v_period);
+                    }
+                    if (classifier->Perform(gp_Pnt2d(fu, fv), Standard_False) == TopAbs_IN) {
+                        const gp_Pnt on_surface = analysis.Value(fu, fv);
+                        previous = gp_Pnt2d(fu, fv);
+                        have_previous = true;
+                        nearest = on_surface;
+                        u = fu;
+                        v = fv;
+                        distance_value = point.Distance(on_surface);
+                        inside = true;
+                        done = true;
+                    }
                 }
-                const gp_Pnt nearest = distance.PointOnShape2(1);
-                double u = 0, v = 0;
-                if (distance.SupportTypeShape2(1) == BRepExtrema_IsInFace) {
-                    distance.ParOnFaceS2(1, u, v);
-                } else {
-                    const gp_Pnt2d found = analysis.ValueOfUV(nearest, 1e-7);
-                    u = found.X();
-                    v = found.Y();
-                }
-                if (u_periodic) {
-                    u = wrapped(u, u_middle, u_period);
-                }
-                if (v_periodic) {
-                    v = wrapped(v, v_middle, v_period);
+                if (!done) {
+                    have_previous = false;
+                    distance.LoadS1(BRepBuilderAPI_MakeVertex(point).Vertex());
+                    if (!distance.Perform() || !distance.IsDone() || distance.NbSolution() < 1) {
+                        throw user_error("OCCT could not project a point onto the face");
+                    }
+                    nearest = distance.PointOnShape2(1);
+                    if (distance.SupportTypeShape2(1) == BRepExtrema_IsInFace) {
+                        distance.ParOnFaceS2(1, u, v);
+                    } else {
+                        const gp_Pnt2d found = analysis.ValueOfUV(nearest, 1e-7);
+                        u = found.X();
+                        v = found.Y();
+                    }
+                    if (u_periodic) {
+                        u = wrapped(u, u_middle, u_period);
+                    }
+                    if (v_periodic) {
+                        v = wrapped(v, v_middle, v_period);
+                    }
+                    distance_value = distance.Value();
+                    inside = distance.SupportTypeShape2(1) == BRepExtrema_IsInFace;
+                    if (distance.SupportTypeShape2(1) == BRepExtrema_IsOnEdge) {
+                        // The nearest point is on a seam or a pole, which is no border: it lies inside the face.
+                        inside = !is_rim_edge(TopoDS::Edge(distance.SupportOnShape2(1)));
+                    }
                 }
                 gp_Pnt on;
                 gp_Vec normal;
@@ -139,20 +218,32 @@ struct FaceCoordinatesJob {
                 slot[1] = v;
                 slot[2] = depth;
                 if (with_boundary) {
-                    slot[3] = distance.Value();
+                    slot[3] = distance_value;
                     slot[4] = -1;
                     if (has_boundary) {
-                        bool inside = distance.SupportTypeShape2(1) == BRepExtrema_IsInFace;
-                        if (distance.SupportTypeShape2(1) == BRepExtrema_IsOnEdge) {
-                            // The nearest point is on a seam or a pole, which is no border: it lies inside the face.
-                            inside = !is_rim_edge(TopoDS::Edge(distance.SupportOnShape2(1)));
-                        }
                         if (inside) {
-                            boundary_distance.LoadS1(BRepBuilderAPI_MakeVertex(nearest).Vertex());
-                            if (!boundary_distance.Perform() || !boundary_distance.IsDone() || boundary_distance.NbSolution() < 1) {
-                                throw user_error("OCCT could not measure the distance to the face's border");
+                            // Each border edge's own extrema, which are exact and far cheaper than a shape-to-shape distance; when
+                            // OCCT cannot answer for one, the shape-to-shape distance does.
+                            double nearest_rim = -1;
+                            if (!reference) {
+                                nearest_rim = std::numeric_limits<double>::max();
+                                for (const auto &edge : rim_edges) {
+                                    const double found = edge->distance(nearest);
+                                    if (found < 0) {
+                                        nearest_rim = -1;
+                                        break;
+                                    }
+                                    nearest_rim = std::min(nearest_rim, found);
+                                }
                             }
-                            slot[4] = boundary_distance.Value();
+                            if (nearest_rim < 0) {
+                                boundary_distance.LoadS1(BRepBuilderAPI_MakeVertex(nearest).Vertex());
+                                if (!boundary_distance.Perform() || !boundary_distance.IsDone() || boundary_distance.NbSolution() < 1) {
+                                    throw user_error("OCCT could not measure the distance to the face's border");
+                                }
+                                nearest_rim = boundary_distance.Value();
+                            }
+                            slot[4] = nearest_rim;
                         } else {
                             slot[4] = 0;
                         }
@@ -265,6 +356,8 @@ int occt_face_coordinates(const occt_shape *shape, int face_index, const double 
                                points,
                                out,
                                point_count};
+        const BRepTopAdaptor_FClass2d classifier(face, 1e-7);
+        job.classifier = &classifier;
         OSD_Parallel::For(0, job.blocks(), job, job.blocks() < 2);
         if (job.failed.load()) {
             throw user_error(job.message.c_str());
@@ -273,8 +366,11 @@ int occt_face_coordinates(const occt_shape *shape, int face_index, const double 
     });
 }
 
-int occt_face_texture_samples(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
-                              occt_status *status) {
+} // extern "C"
+
+namespace {
+int texture_samples(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
+                    occt_status *status, bool reference) {
     return guarded(status, [&]() -> int {
         if (!points || !out || point_count < 0) {
             throw user_error("there are no points to project");
@@ -295,12 +391,28 @@ int occt_face_texture_samples(const occt_shape *shape, int face_index, const dou
                                out,
                                point_count};
         job.with_boundary = true;
+        job.reference = reference;
+        const BRepTopAdaptor_FClass2d classifier(face, 1e-7);
+        job.classifier = &classifier;
         OSD_Parallel::For(0, job.blocks(), job, job.blocks() < 2);
         if (job.failed.load()) {
             throw user_error(job.message.c_str());
         }
         return 1;
     });
+}
+} // namespace
+
+extern "C" {
+
+int occt_face_texture_samples(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
+                              occt_status *status) {
+    return texture_samples(shape, face_index, points, point_count, out, status, false);
+}
+
+int occt_face_texture_samples_reference(const occt_shape *shape, int face_index, const double *points, int point_count, double *out,
+                                        occt_status *status) {
+    return texture_samples(shape, face_index, points, point_count, out, status, true);
 }
 
 } // extern "C"
