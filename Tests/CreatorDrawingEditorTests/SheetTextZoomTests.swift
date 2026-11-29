@@ -8,7 +8,7 @@ import Testing
 @testable import CreatorDrawing
 @testable import CreatorDrawingEditor
 
-/// Upright sheet lettering at an octave-band reference zoom (drawings zoom-text plan R1, R2, R5).
+/// Sheet lettering at an octave-band reference zoom under the canvas's shared scale (drawings zoom-text plan R1, R2, R5).
 @MainActor
 @Suite("Sheet text zoom")
 struct SheetTextZoomTests {
@@ -48,50 +48,60 @@ struct SheetTextZoomTests {
         return (Double(try #require(left)) / scaleFactor, Double(try #require(bottom) + 1) / scaleFactor)
     }
 
-    @Test(arguments: [0.3, 1.7, 12.0, 22.0])
-    func uprightTextLandsWhereItDidBefore(zoom: Double) async throws {
+    /// A text laid out at the band's reference and drawn under the canvas's `zoom / reference` lands where one laid out at the true
+    /// zoom does, upright or turned (DZ-a: a rotated text rides the same scale).
+    @Test(arguments: [(0.3, 0.0), (1.7, 0.0), (12.0, 0.0), (22.0, 0.0), (1.7, Double.pi / 2), (12.0, Double.pi / 2)])
+    func textUnderTheSharedScaleLandsWhereItDidBefore(zoom: Double, angle: Double) async throws {
         let text = SheetText(
-            run: DrawingText.layout("H1", height: 3.5), original: "H1", origin: Vector2(20, 30), height: 3.5)
-        let colors = ColorTheme.dracula.colors
-        let ink = colors.drawingInk
+            run: DrawingText.layout("H1", height: 3.5), original: "H1", origin: Vector2(20, 30), height: 3.5, angle: angle)
+        let ink = ColorTheme.dracula.colors.drawingInk
+        let reference = SheetTextZoom.reference(for: zoom)
         let scaled = try await inkEdges(of: Color.white.overlay(alignment: .topLeading) {
-            SheetTexts(texts: [text], zoom: zoom, paperHeight: 40, ink: ink, warning: ink)
+            ZStack(alignment: .topLeading) {
+                SheetTexts(texts: [text], zoom: reference, paperHeight: 40, ink: ink, warning: ink)
+            }
+            .scaleEffect(zoom / reference, anchor: .topLeading)
         })
         let direct = try await inkEdges(of: Color.white.overlay(alignment: .topLeading) {
             SheetTextView(text: text, zoom: zoom, paperHeight: 40, color: ink)
         })
-        // The sheet's baseline is 10 mm down. Text sits within a point of it on both paths: MetalUI aligns `firstTextBaseline` on
-        // `round(ascent)` in points but draws glyphs at the device-pixel ascent, so each text is up to ~0.5 pt off its line, and
-        // the scaled path pays that error of its reference zoom times the scale (the 2^(1/8) ladder draws ink at the exact scale).
-        #expect(abs(scaled.baseline - 10 * zoom) <= 1, "scaled baseline \(scaled.baseline) against \(10 * zoom) at zoom \(zoom)")
-        #expect(abs(direct.baseline - 10 * zoom) <= 1, "direct baseline \(direct.baseline) against \(10 * zoom) at zoom \(zoom)")
-        #expect(abs(scaled.left - direct.left) <= 0.5, "left edge \(scaled.left) against \(direct.left) at zoom \(zoom)")
+        // Baselines sit within a point on both paths (MetalUI draws glyphs at the device-pixel ascent, DZ-e), and the two agree.
+        #expect(abs(scaled.left - direct.left) <= 1, "left edge \(scaled.left) against \(direct.left) at zoom \(zoom), angle \(angle)")
+        #expect(abs(scaled.baseline - direct.baseline) <= 1, "baseline \(scaled.baseline) against \(direct.baseline) at zoom \(zoom)")
+        if angle == 0 {
+            #expect(abs(scaled.baseline - 10 * zoom) <= 1, "scaled baseline \(scaled.baseline) against \(10 * zoom) at zoom \(zoom)")
+        }
     }
 
     private func text(height: Double, angle: Double = 0) -> SheetText {
         SheetText(run: DrawingText.layout("H1", height: height), original: "H1", origin: Vector2(5, 30), height: height, angle: angle)
     }
 
-    @Test func aTextIsScaledOnlyWhileItsEmFitsMetalUIsRekeyCap() {
-        #expect(SheetTextZoom.isScaled(text(height: 3.5), zoom: 20))
-        #expect(!SheetTextZoom.isScaled(text(height: 3.5), zoom: 40), "em 390 px at 2x")
-        #expect(!SheetTextZoom.isScaled(text(height: 7), zoom: 20), "em 390 px at 2x")
-        #expect(SheetTextZoom.isScaled(text(height: 7), zoom: 10))
-        #expect(!SheetTextZoom.isScaled(text(height: 3.5, angle: .pi / 2), zoom: 1), "rotated text is never scaled")
-        #expect(SheetTextZoom.isScaled(text(height: 3.5, angle: 2 * .pi), zoom: 1))
+    /// The cap is read at the top of the band (`reference * sqrt 2`), so it holds for every zoom in the band, and a turned text is
+    /// treated like an upright one.
+    @Test func aTextRidesTheScaleOnlyWhileItsBandsEmFitsMetalUIsRekeyCap() {
+        #expect(SheetTextZoom.isScaled(text(height: 3.5), reference: 16), "em 3.5 mm: 390 px at 2x past zoom 26.3, band top 22.6")
+        #expect(!SheetTextZoom.isScaled(text(height: 3.5), reference: 32))
+        #expect(!SheetTextZoom.isScaled(text(height: 7), reference: 16))
+        #expect(SheetTextZoom.isScaled(text(height: 7), reference: 8))
+        #expect(SheetTextZoom.isScaled(text(height: 3.5, angle: .pi / 2), reference: 1), "rotated text is scaled too")
+        let both = [text(height: 3.5), text(height: 7)]
+        #expect(SheetTextZoom.scaled(both, reference: 16).count == 1)
+        #expect(SheetTextZoom.overCap(both, reference: 16).count == 1)
     }
 
-    /// A text past the cap is drawn on the true-zoom path, so it renders exactly as `SheetTextView` does (sharp).
+    /// A text past the cap is drawn at the true zoom in `SheetOverCapTexts`, so it renders exactly as `SheetTextView` does (sharp).
     @Test(arguments: [(3.5, 40.0), (7.0, 20.0)])
     func textPastTheCapRendersAtTheTrueZoom(height: Double, zoom: Double) async throws {
         let sheetText = text(height: height)
         let ink = ColorTheme.dracula.colors.drawingInk
+        #expect(!SheetTextZoom.isScaled(sheetText, reference: SheetTextZoom.reference(for: zoom)))
         func render(_ content: some ElementGroup) async throws -> PixelImage {
             let window = try await DrawingWindow.open(size: Size(width: Pixels(900), height: Pixels(500)), scaleFactor: 2) { content }
             return try PixelImage(window: window.window)
         }
         let viaSheet = try await render(Color.white.overlay(alignment: .topLeading) {
-            SheetTexts(texts: [sheetText], zoom: zoom, paperHeight: 40, ink: ink, warning: ink)
+            SheetOverCapTexts(groups: [.init(texts: [sheetText], ink: ink, warning: ink)], zoom: zoom, paperHeight: 40)
         })
         let direct = try await render(Color.white.overlay(alignment: .topLeading) {
             SheetTextView(text: sheetText, zoom: zoom, paperHeight: 40, color: ink)

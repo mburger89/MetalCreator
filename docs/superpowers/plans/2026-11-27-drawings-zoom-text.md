@@ -1,5 +1,7 @@
 # Drawings Zoom Text Implementation Plan
 
+> **Superseded in part (2026-11-29, MetalUI pin `889d9ea3`):** every sheet layer, not only the text, is now built at the band reference and drawn under one `scaleEffect`; rotated text rides it too (DZ-a), and only text past the 256 px cap is drawn at the true zoom. See `Sources/CreatorDrawingEditor/CLAUDE.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Bring `drawing-5-warm zoom` (idle Mac 2026-11-27: median 17.97 ms) under its 16.67 ms budget by letting sheet lettering survive a zoom step without being rebuilt.

@@ -26,7 +26,7 @@ struct SheetSelectionLayer: Component, Equatable {
                 strokes: strokes, zoom: zoom, paperHeight: paperHeight, ink: colors.highlight, style: style, fills: fills,
                 warning: colors.highlight)
             SheetTexts(
-                texts: texts, zoom: zoom, paperHeight: paperHeight, ink: colors.highlight, warning: colors.highlight)
+                scaling: texts, reference: zoom, paperHeight: paperHeight, ink: colors.highlight, warning: colors.highlight)
             if let ring {
                 let circle = SheetStroke(
                     segments: [.arc(center: ring, radius: Self.ringRadius, start: 0, sweep: 2 * .pi)], width: 0.25, layer: .dimension)
