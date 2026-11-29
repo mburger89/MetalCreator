@@ -38,8 +38,8 @@ extension AppModel {
             editControlPoints(of: request.node)
         case .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView:
             handleSurfaceEditPick(request)
-        case .editGroup, .makeUnique, .ungroup:
-            break  // The graph panel carries the group buttons out itself (`EditorModel.press`).
+        case .editGroup, .makeUnique, .ungroup, .pickTextureFaces, .clearTextureFaces:
+            break  // The graph panel carries the group buttons out itself (`EditorModel.press`); Task 10 does the Texture faces.
         }
     }
 
@@ -51,7 +51,7 @@ extension AppModel {
             true
         case .clearLoftStartFace, .clearLoftEndFace, .clearTrimRegions, .chooseImage, .linkImage, .relinkImage, .embedImage,
              .chooseMeshFile, .relinkMeshFile, .embedMeshFile, .choosePCBFile, .relinkPCBFile, .chooseModelFile, .relinkModelFile,
-             .embedModelFile, .editGroup, .makeUnique, .ungroup:
+             .embedModelFile, .editGroup, .makeUnique, .ungroup, .pickTextureFaces, .clearTextureFaces:
             false
         }
     }
@@ -77,7 +77,8 @@ extension AppModel {
         case .chooseModelFile, .relinkModelFile, .embedModelFile: handleModelFile(request)
         case .pickEdgesInView, .pickFacesInView, .pickLoftStartFace, .pickLoftEndFace, .clearLoftStartFace, .clearLoftEndFace,
              .editSketch, .chooseImage, .linkImage, .relinkImage, .embedImage, .editGroup, .makeUnique, .ungroup,
-             .editControlPoints, .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView: break
+             .editControlPoints, .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView,
+             .pickTextureFaces, .clearTextureFaces: break
         }
     }
 
