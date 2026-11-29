@@ -81,16 +81,16 @@ enum SyntheticTexture {
     }
 
     /// A torus about the Z axis: both coordinates are angles and there is no border.
-    static func torus(major: Double = 20, minor: Double = 6) -> Fixture {
+    static func torus(major: Double = 10, minor: Double = 5) -> Fixture {
         let facts = FaceParametrization(kind: .torus, uMid: Double.pi, vMid: Double.pi, uScale: major, vScale: minor,
                                         uPeriod: 2 * Double.pi, vPeriod: 2 * Double.pi)
         @Sendable func signed(_ p: Vector3) -> Double {
             let across = (p.x * p.x + p.y * p.y).squareRoot() - major
             return (across * across + p.z * p.z).squareRoot() - minor
         }
-        let body = ImplicitSolid.baked(BlocksFixture.make(origin: Vector3(-30, -30, -30), spacing: 0.5, blocks: 15, signed),
+        let body = ImplicitSolid.baked(BlocksFixture.make(origin: Vector3(-20, -20, -20), spacing: 0.5, blocks: 10, signed),
                                        label: "torus")
-        return make(box: BoundingBox(min: Vector3(-30, -30, -10), max: Vector3(30, 30, 10)), facts: facts, body: body) { p in
+        return make(box: BoundingBox(min: Vector3(-20, -20, -9), max: Vector3(20, 20, 9)), facts: facts, body: body) { p in
             let across = (p.x * p.x + p.y * p.y).squareRoot() - major
             let depth = signed(p)
             return FaceTextureSample(u: angle(p.x, p.y), v: angle(across, p.z), depth: depth, distance: abs(depth), boundary: nil)

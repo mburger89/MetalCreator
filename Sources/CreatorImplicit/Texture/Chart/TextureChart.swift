@@ -40,7 +40,7 @@ public final class TextureChart: Hashable, Sendable {
     public let maskSlope: Double
     public let boundarySlope: Double
     public let coordinateSlope: Double
-    /// True when a singular sample lies in the stored band (R12).
+    /// True when some stored sample with band · onFace above 0 has a singular factor below 1: the texture fades out there (T13, R12).
     public let hasSingular: Bool
     /// `FaceParametrization.largestStretch` (R5).
     public let largestStretch: Double

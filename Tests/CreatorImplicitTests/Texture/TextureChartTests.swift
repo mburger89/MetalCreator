@@ -132,6 +132,7 @@ struct TextureChartTests {
     // MARK: The border
 
     @Test func nothingShowsPastTheBorder() {
+        #expect(SyntheticTexture.defaultPlate.chart.boundary.channelValue(at: Vector3(10.3, 0, 0.5)) == 0)
         for (name, fixture) in fixtures where name != "torus" {
             var points = Points()
             var found = 0
@@ -162,7 +163,7 @@ struct TextureChartTests {
         let chart = SyntheticTexture.defaultTorus.chart
         #expect(chart.boundary.pool.allSatisfy { $0 == Float(TextureChart.boundaryCap) })
         #expect(!chart.hasSingular && chart.firstTurn != nil && chart.secondTurn != nil)
-        #expect(chart.boundary.channelValue(at: Vector3(20, 0, 3)) == TextureChart.boundaryCap)
+        #expect(chart.boundary.channelValue(at: Vector3(10, 0, 2)) == TextureChart.boundaryCap)
     }
 
     // MARK: Coordinates
@@ -198,6 +199,13 @@ struct TextureChartTests {
         for angle in stride(from: 0.3, to: 6.2, by: 0.9) {
             #expect(abs(chart.mask.channelValue(at: onFace(9, angle)) - 1) < 1e-12, "angle \(angle)")
         }
+    }
+
+    @Test func aThinRodFadesAtItsAxis() {
+        // A rod of radius 3 with depth −2 reaches within 1.5 mm of its axis, where the singular factor is below 1.
+        let rod = SyntheticTexture.cylinder(radius: 3)
+        #expect(rod.chart.hasSingular)
+        #expect(rod.chart.mask.channelValue(at: Vector3(0, 0, 0)) == 0)
     }
 
     @Test func aCylinderAndAPlateHaveNoSingularSample() {

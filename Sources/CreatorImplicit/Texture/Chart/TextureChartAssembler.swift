@@ -28,10 +28,7 @@ public enum TextureChartAssembler {
         let flags = TextureChartAnalysis.singularSamples(layout: layout, lookup: lookup, first: firstSamples, second: secondSamples)
         let flagged = points.indices.filter { flags[$0] }
         let singular = TextureChartAnalysis.SingularField(points: flagged.map { points[$0] })
-        // A singular sample counts for `hasSingular` only where the mask's band reaches it: a torus's core circle is stored in a block
-        // that has a sample near the face, and means nothing there.
-        let inBand = flagged.contains { !(samples[$0].distance >= bandDepth + 0.5) }
-        let mask = maskValues(samples: samples, points: points, bandDepth: bandDepth, spacing: layout.spacing, singular: singular,
+        let (mask, fades) = maskValues(samples: samples, points: points, bandDepth: bandDepth, spacing: layout.spacing, singular: singular,
                               solidDistance: solidDistance)
 
         let rawBoundary = samples.map { sample -> Double in
@@ -48,6 +45,7 @@ public enum TextureChartAssembler {
             DistanceBlocks(origin: layout.origin, spacing: layout.spacing, blockCounts: layout.blockCounts, table: table,
                            pool: values, coarse: [Float](repeating: 0, count: table.count), band: band, lipschitz: lipschitz)
         }
+        // A coordinate is read with `channelValue`, so its band and lipschitz are unused.
         func coordinate(_ values: [Float]) -> DistanceBlocks {
             channel(values.map { $0.isFinite ? $0 : 0 }, band: cap, lipschitz: 1)
         }
@@ -56,14 +54,17 @@ public enum TextureChartAssembler {
                             firstSine: first.sine.map(coordinate), second: coordinate(second.primary),
                             secondSine: second.sine.map(coordinate), mask: channel(mask, band: bandDepth + 0.5, lipschitz: slopes.mask),
                             boundary: channel(boundary, band: cap, lipschitz: slopes.boundary), rimShrink: shrink, turns: turns,
-                            slopes: slopes, hasSingular: inBand, largestStretch: facts.largestStretch)
+                            slopes: slopes, hasSingular: fades, largestStretch: facts.largestStretch)
     }
 
-    /// M = band · onFace · singular at every sample (R3), 0 for a sample that is not a number.
+    /// M = band · onFace · singular at every sample (R3), 0 for a sample that is not a number; and whether the singular factor is
+    /// below 1 where band · onFace is above 0, which is where the texture fades out for a singular cell (T13).
     private static func maskValues(samples: [FaceTextureSample], points: [Vector3], bandDepth: Double, spacing: Double,
-                                   singular: TextureChartAnalysis.SingularField, solidDistance: (Vector3) -> Double) -> [Float] {
+                                   singular: TextureChartAnalysis.SingularField,
+                                   solidDistance: (Vector3) -> Double) -> (mask: [Float], fades: Bool) {
         func ramp(_ x: Double) -> Double { min(max(x, 0), 1) }
         var mask = [Float](repeating: 0, count: samples.count)
+        var fades = false
         for (index, sample) in samples.enumerated() {
             let dist = sample.distance
             guard sample.u.isFinite, sample.v.isFinite, sample.depth.isFinite, dist.isFinite else { continue }
@@ -74,8 +75,9 @@ public enum TextureChartAssembler {
             let onFace = ramp((spacing - abs(dist - abs(solid))) / (0.75 * spacing))
             guard onFace > 0 else { continue }
             let away = ramp((singular.distance(to: points[index], cap: FaceChart.singularCap) - 1) / 0.5)
+            if away < 1 { fades = true }
             mask[index] = Float(band * onFace * away)
         }
-        return mask
+        return (mask, fades)
     }
 }
