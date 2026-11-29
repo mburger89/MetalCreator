@@ -33,6 +33,7 @@ device tests and `PackagingScriptTests` are not run on Windows, and the test exe
 a layout tree overflowed Windows' 1 MB default thread stack).
 
 - `CreatorApp` + `MetalCreatorApp`: the app shell, the only target joining Graph, Nodes, Viewport and the editors.
+  Texture face picks (7d-1, R13; `AppModel+TextureFaces.swift`): "Pick Faces in View…" starts a `PickSession` with `texture` and `pickedFaces`, on the solid the body was baked from (`sourceSolid(of:)`; a body not from To Implicit is refused with `TextureWording.notFromToImplicit`, and inside a group the pick is refused like Loft's), starting from the stored picks resolved on it. A click toggles a face; Done (Return) writes `.facePicks` as one step "Pick Texture Faces" (nothing picked clears the setting; no step when unchanged), Cancel (Escape) writes nothing; "Clear Faces" is one step "Clear Texture Faces".
   The model dimension tool (spec `2026-10-27-driving-dimensions-design.md` §3.5): `ModelDimensionSession` (`AppModel.modelDimension`) takes two picks, the
   trace rule (`ModelDimensionTrace`) finds the sketch entity each face or edge came from through the Sketch node's `sketchTrace`, and picks from different
   features show the chip; the dimension is added at its measured value as one "Add Dimension" step (a reference when it would over-define), then its

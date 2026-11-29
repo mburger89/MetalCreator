@@ -36,10 +36,11 @@ extension AppModel {
             handleFileButton(request)
         case .editControlPoints:
             editControlPoints(of: request.node)
-        case .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView:
+        case .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView, .pickTextureFaces,
+             .clearTextureFaces:
             handleSurfaceEditPick(request)
-        case .editGroup, .makeUnique, .ungroup, .pickTextureFaces, .clearTextureFaces:
-            break  // The graph panel carries the group buttons out itself (`EditorModel.press`); Task 10 does the Texture faces.
+        case .editGroup, .makeUnique, .ungroup:
+            break  // The graph panel carries the group buttons out itself (`EditorModel.press`).
         }
     }
 
@@ -47,11 +48,11 @@ extension AppModel {
     static func needsViewport(_ action: InspectorAction) -> Bool {
         switch action {
         case .pickEdgesInView, .pickFacesInView, .pickLoftStartFace, .pickLoftEndFace, .editSketch, .editControlPoints,
-             .pickTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView:
+             .pickTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView, .pickTextureFaces:
             true
         case .clearLoftStartFace, .clearLoftEndFace, .clearTrimRegions, .chooseImage, .linkImage, .relinkImage, .embedImage,
              .chooseMeshFile, .relinkMeshFile, .embedMeshFile, .choosePCBFile, .relinkPCBFile, .chooseModelFile, .relinkModelFile,
-             .embedModelFile, .editGroup, .makeUnique, .ungroup, .pickTextureFaces, .clearTextureFaces:
+             .embedModelFile, .editGroup, .makeUnique, .ungroup, .clearTextureFaces:
             false
         }
     }
@@ -65,6 +66,8 @@ extension AppModel {
         case .clearTrimRegions: clearTrimRegions(of: request.node)
         case .pickTargetEdgesInView: beginPick(for: request.node, socket: "target")
         case .pickOtherEdgesInView: beginPick(for: request.node, socket: "other edges")
+        case .pickTextureFaces: beginTextureFacePick(for: request.node)
+        case .clearTextureFaces: clearTextureFaces(of: request.node)
         default: break
         }
     }
@@ -136,6 +139,10 @@ extension AppModel {
             finishTrimRegionPick(trim, session)
             return
         }
+        if let texture = session.texture {
+            finishTextureFacePick(texture, session)
+            return
+        }
         // A face pick (for a lattice's region) never writes an Edges by Tag rule.
         guard !session.picksFace else { return }
         let picks = ConstantValue.edgePicks(session.solid.topology.picks(for: session.picked))
@@ -184,6 +191,10 @@ extension AppModel {
         }
         if session.trimRegions != nil {
             toggleTrimRegion(session, target)
+            return
+        }
+        if session.texture != nil {
+            toggleTextureFace(session, target)
             return
         }
         guard case .edge(let index, let edge)? = target, viewport.items.indices.contains(index),
