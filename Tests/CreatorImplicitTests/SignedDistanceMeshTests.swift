@@ -68,6 +68,17 @@ struct SignedDistanceMeshTests {
         #expect(near(mesh.signedDistance(at: Vector3(2, 0.5, 0.5)), 1))
     }
 
+    @Test func twoSolidsMeetingAlongAnEdgeAreClosed() throws {
+        // Two tetrahedra share the edge 0-1 (as welding pinches a surface where two vertices a float's last digit apart merge): four faces
+        // meet on it, two running each way, and the surface is closed.
+        let positions = [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(0, -1, 0), Vector3(0, 0, -1)]
+        let triangles: [UInt32] = [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2, 0, 4, 1, 0, 1, 5, 1, 4, 5, 0, 5, 4]
+        let mesh = try SignedDistanceMesh(positions: positions, indices: triangles)
+        #expect(mesh.signedDistance(at: Vector3(0.1, 0.1, 0.1)) < 0)
+        #expect(mesh.signedDistance(at: Vector3(0.1, -0.1, -0.1)) < 0)
+        #expect(mesh.signedDistance(at: Vector3(0.1, 0.5, -0.5)) > 0)
+    }
+
     @Test func aFlippedFaceIsRefused() {
         var triangles = MeshFixtures.cube.triangles
         triangles.swapAt(1, 2)

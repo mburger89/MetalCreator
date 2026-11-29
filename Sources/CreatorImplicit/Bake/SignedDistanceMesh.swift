@@ -106,7 +106,9 @@ public struct SignedDistanceMesh: Sendable {
         return (welded, kept, joined)
     }
 
-    /// Whether every edge is shared by two faces that run along it in opposite directions.
+    /// Whether every edge is shared by faces that run along it in opposite directions, as many each way. Usually that is two faces, but
+    /// welding can pinch a surface (a Marching Cubes vertex a float's last digit from its neighbour merges with it, and the sliver
+    /// between them collapses) so that four faces meet on an edge, two each way: that surface is still closed.
     private static func isClosed(_ triangles: [SIMD3<Int32>]) -> Bool {
         var faces: [EdgeKey: (count: Int, forward: Int)] = [:]
         for triangle in triangles {
@@ -118,7 +120,7 @@ public struct SignedDistanceMesh: Sendable {
                 faces[EdgeKey(from, to)] = entry
             }
         }
-        return faces.values.allSatisfy { $0.count == 2 && $0.forward == 1 }
+        return faces.values.allSatisfy { $0.count % 2 == 0 && 2 * $0.forward == $0.count }
     }
 
     /// The face normals, the angle-weighted vertex normals, and each triangle's three edge normals.
