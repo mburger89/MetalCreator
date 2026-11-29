@@ -81,7 +81,8 @@ enum SyntheticTexture {
     }
 
     /// A torus about the Z axis: both coordinates are angles and there is no border.
-    static func torus(major: Double = 10, minor: Double = 5) -> Fixture {
+    /// It is built at 0.5 mm, a coarser chart than the others: a torus at 0.25 mm is a million samples, slow in a debug build.
+    static func torus(major: Double = 10, minor: Double = 5, spacing: Double = 0.5) -> Fixture {
         let facts = FaceParametrization(kind: .torus, uMid: Double.pi, vMid: Double.pi, uScale: major, vScale: minor,
                                         uPeriod: 2 * Double.pi, vPeriod: 2 * Double.pi)
         @Sendable func signed(_ p: Vector3) -> Double {
@@ -90,7 +91,8 @@ enum SyntheticTexture {
         }
         let body = ImplicitSolid.baked(BlocksFixture.make(origin: Vector3(-20, -20, -20), spacing: 0.5, blocks: 10, signed),
                                        label: "torus")
-        return make(box: BoundingBox(min: Vector3(-20, -20, -9), max: Vector3(20, 20, 9)), facts: facts, body: body) { p in
+        return make(box: BoundingBox(min: Vector3(-20, -20, -9), max: Vector3(20, 20, 9)), facts: facts, body: body,
+                    spacing: spacing) { p in
             let across = (p.x * p.x + p.y * p.y).squareRoot() - major
             let depth = signed(p)
             return FaceTextureSample(u: angle(p.x, p.y), v: angle(across, p.z), depth: depth, distance: abs(depth), boundary: nil)
@@ -127,7 +129,7 @@ enum SyntheticTexture {
 
     /// A chart over `box`: the blocks near the solid by `candidates`, those with a sample within the stored reach of the face kept
     /// by `keeping`, the samples from `face`, assembled.
-    private static func make(box: BoundingBox, facts: FaceParametrization, body: ImplicitSolid,
+    private static func make(box: BoundingBox, facts: FaceParametrization, body: ImplicitSolid, spacing: Double = SyntheticTexture.spacing,
                              face: @escaping @Sendable (Vector3) -> FaceTextureSample) -> Fixture {
         let evaluation = CPUEvaluation()
         let solidDistance = { (p: Vector3) in evaluation.distance(body, at: p) }
