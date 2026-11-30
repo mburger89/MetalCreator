@@ -31,9 +31,23 @@ final class SDLComputeBackend: ImplicitComputeBackend {
         largestBuffer = device.limits.maxStorageBufferBindingBytes
     }
 
+    /// The process's one compute device, made on first use and never destroyed (a `static let` runs its initialiser once, thread-safely).
+    /// WARP, the Direct3D 12 software driver, has one `ID3D12Device` and one shader JIT cache per process, which every SDL_GPU device shares, and
+    /// MetalUI serialises submission per device, not across devices: two devices compiling at once (or one being destroyed mid-compile) crashed
+    /// WARP's JIT on CI (`PixelJitProgram::ClassifyVars`; gap WC-a). So every backend, the `--self-test` and the tests share this device, and
+    /// its one submit worker serialises every compile and dispatch of the process. A failed creation is kept too, with SDL's reason.
+    private static let shared: (device: SDLGPUDevice?, failure: String) = {
+        let device = SDLGPUDevice.make()
+        return (device, device == nil ? SDLGPUDevice.lastFailure : "")
+    }()
+
+    /// The shared device, or `nil` where no GPU or driver answers (``sharedFailure`` says why).
+    static var sharedDevice: SDLGPUDevice? { shared.device }
+    static var sharedFailure: String { shared.failure }
+
     /// `.absent` without a device; then the provider's own reason when it cannot give kernels here.
     static func make(kernels: any SDLKernelProvider) -> ComputeBackendState {
-        guard let device = SDLGPUDevice.make() else { return .absent("no SDL_GPU device: \(SDLGPUDevice.lastFailure)") }
+        guard let device = sharedDevice else { return .absent("no SDL_GPU device: \(sharedFailure)") }
         guard device.limits.maxComputeWorkgroupCount.x >= ComputeBytes.maximumGroups else {
             let groups = device.limits.maxComputeWorkgroupCount.x
             return .broken("SDL_GPU allows \(groups) groups a dispatch, fewer than the engine's \(ComputeBytes.maximumGroups)")
