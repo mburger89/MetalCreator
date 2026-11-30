@@ -8,7 +8,7 @@ MetalCreator is a node-based parametric CAD app for macOS built on MetalUI (`../
 The binding spec is `docs/superpowers/specs/2026-10-07-metalcreator-vertical-slice-design.md`; milestone plans live in
 `docs/superpowers/plans/`. M0 (OCCT probe), M1 (graph engine), M2 (OCCT kernel), M3 (the 26 nodes), S3 (profile holes) and
 S4 (the Sketch and Plane from Face nodes) are done; S5a to S5c (the sketch editor), M4 (viewport), M5 (graph panel and
-inspector), M6 (app shell), M7 (measure and record) and every later sub-project have their code done, with human checks pending.
+inspector), M6 (app shell), M7 (measure and record) and every later sub-project, 7d-1 (the Texture node: knurls on picked faces) included, have their code done, with human checks pending.
 
 ## Where the notes live
 

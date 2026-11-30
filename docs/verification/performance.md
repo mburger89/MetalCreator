@@ -1015,6 +1015,44 @@ i-8's two voids are the two gyroid channels the skin closes; the phantom void of
 
 A winding number at every cell is 23 to 35 times the pseudonormal's cost, which the 50 mm cube makes minutes, so Check Trapped Volumes fills the grid from the unsigned distance and asks the winding number about five cells of each pocket the flood fill leaves. All three find the same voids on these two meshes (2 and 8); the phantom shows on the 8 mm fixture of `TrappedVolumePhantomTests`, where the pseudonormal sign finds a third. The winding-number clusters (about 80 bytes a BVH node, plus their build time) are built on the first `isInside` and not with the `SignedDistanceMesh`, so To Implicit's bake, which only asks for the pseudonormal sign, never builds them and row i-3 is unaffected.
 
+## Surface textures (7d-1)
+
+`scripts/bench.sh TextureBench` runs rows texture-1, texture-1e, texture-1c and texture-1x (`Tests/CreatorAppTests/Bench/TextureBench.swift`) on the
+knurled handle of spec §8 (`KnurledHandle`: a Ø20 × 40 mm cylinder chamfered 1 mm at both ends, To Implicit at 0.01 mm, then Texture on its side:
+Diamond knurl, pitch 1 mm, 30 degrees, depth -0.4 mm, margin 1 mm, Mesh at 0.05 mm export). Release, a GPU. The full acceptance of the
+handle (a closed manifold, 54 grooves a family, depth, ends) is `KnurledHandleAcceptanceTests`, run with the benchmarks:
+`scripts/bench.sh KnurledHandleAcceptanceTests` (its release run exported and read back 4,475,514 triangles in 14.0 s).
+
+| Row | What | Budget | Measured | |
+|---|---|---|---|---|
+| `texture-1` | First preview pass after the chart has baked: a pitch edit on a warm evaluator (Texture, Mesh and Output run; the chart and the pipelines are cached) | 150 ms | 11.87 ms (p95 11.98; max 11.98; n 9) | met |
+| `texture-1e` | A depth edit, a new depth each round from -0.3 to -0.4 mm: no bake (the chart is the same object) and no shader compile | 150 ms | 11.62 ms (p95 11.95; max 12.05; n 22) | met |
+| `texture-1c` | The face chart baked cold, `TextureChartBaker.bake` alone (1,584,640 samples) | 3 s | 2,227.74 ms (p95 2,231.38; max 2,231.38; n 3) | met |
+| `texture-1x` | STL export at 0.05 mm, streamed, the whole pipeline | 60 s, 4 GB peak | 9,325.88 ms; peak 867 MB; STL 223 MB | met |
+
+```text
+BENCH machine: Mac18,5, 12 cores, macOS 27.2.1
+BENCH load before: 4.69 5.72 12.91
+BENCH texture-1 first preview pass of the knurled handle, cold (chart bake, shaders): median 2350.20 ms, p95 2350.20 ms, max 2350.20 ms (n 1)
+BENCH texture-1 first preview pass of the knurled handle, chart baked (a pitch edit): median 11.87 ms, p95 11.98 ms, max 11.98 ms (n 9); budget 150.00 ms: met
+BENCH texture-1 the same pass on a new evaluator (the solid is rebuilt, so the chart bakes again; not judged): median 2331.75 ms, p95 2331.75 ms, max 2331.75 ms (n 1)
+BENCH texture-1e depth edit of the knurled handle (no bake, no compile): median 11.62 ms, p95 11.95 ms, max 12.05 ms (n 22); budget 150.00 ms: met
+BENCH texture-1c the face chart of the knurled handle, baked cold: median 2227.74 ms, p95 2231.38 ms, max 2231.38 ms (n 3); budget 3000.00 ms: met
+BENCH texture-1c samples: 1584640
+BENCH texture-1x export of the knurled handle at 0.05 mm (STL, whole pipeline): median 9325.88 ms, p95 9325.88 ms, max 9325.88 ms (n 1); budget 60000.00 ms: met
+BENCH texture-1x peak memory: 867 MB; budget 4000 MB: met; STL 223 MB
+BENCH load after: 7.61 5.98 12.07
+```
+
+- Load: 4.7 before and 7.6 after on 12 cores, so the numbers are not noisy (other sessions' load had been 15 to 60 earlier in the day). MetalUI at the sibling checkout's
+  83714015; MetalCreator at 0d990cc3 plus the Task 12 files.
+- **texture-1c is under the 3 s estimate**, not the 10 s R4 expected: P1's seeded projection (14.9 to 1.29 microseconds a point) paid for the 1.6-million-sample band that F10's
+  `max(2, ceil|depth|)` made. No re-measured budget (T18) is needed. The chart is not coarsened.
+- **texture-1's first pass**, with the chart cold and the pipelines uncompiled, is 2.35 s: the bake. A new evaluator takes the same 2.33 s again, because it rebuilds the chamfered
+  solid, a chart is keyed by its solid, and so it bakes again. The row therefore measures the edit that follows the bake, on one evaluator, which is what a person editing the pitch
+  sees; the Texture node's result is cached per input value, so a repeated value costs nothing and each round uses a new one.
+- The default `swift test` skips these rows and the full acceptance; both need `METALCREATOR_BENCH=1` and a release build (a debug run records an issue).
+
 ## Zebra stripes
 
 Zebra stripes need a finer display mesh (`DisplayAngle.zebra`, 0.05 rad against the usual 0.5), made once when they are switched on. Row `zebra-1` is `Kernel.tessellate` of the §7.2 bracket's part at both angles (30 rounds, the first 5 dropped). Release, `Tests/CreatorAppTests/Bench/ZebraBench.swift`, 2026-11-01, Mac18,5, 12 cores. Load averages (1, 5, 15 min) before the run 1.48 / 6.62 / 8.86, after 4.50 / 6.25 / 8.41; the one-minute figure after includes the release build that preceded the run, and the 1-minute load was under 2 when the timing began, so the run is recorded as idle, not saturated.
