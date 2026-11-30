@@ -382,8 +382,6 @@ int occt_face_coordinates(const occt_shape *shape, int face_index, const double 
                                points,
                                out,
                                point_count};
-        const BRepTopAdaptor_FClass2d classifier(face, 1e-7);
-        job.classifier = &classifier;
         OSD_Parallel::For(0, job.blocks(), job, job.blocks() < 2);
         if (job.failed.load()) {
             throw user_error(job.message.c_str());
