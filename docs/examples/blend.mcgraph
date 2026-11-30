@@ -1,0 +1,185 @@
+{
+  "definitions" : [
+
+  ],
+  "formatVersion" : 21,
+  "graph" : {
+    "links" : [
+      {
+        "from" : {
+          "node" : "CB9035C0-6487-4608-A8B0-AB3B308E0CF4",
+          "socket" : "implicit"
+        },
+        "to" : {
+          "node" : "78B3223F-E2C8-452D-A57E-DAE27892559F",
+          "socket" : "a"
+        }
+      },
+      {
+        "from" : {
+          "node" : "FAE0BD12-907C-436B-9C6B-93F87667C90B",
+          "socket" : "implicit"
+        },
+        "to" : {
+          "node" : "78B3223F-E2C8-452D-A57E-DAE27892559F",
+          "socket" : "b"
+        }
+      },
+      {
+        "from" : {
+          "node" : "78B3223F-E2C8-452D-A57E-DAE27892559F",
+          "socket" : "list"
+        },
+        "to" : {
+          "node" : "550653F1-AA19-4675-A1A6-C667D65AEEA5",
+          "socket" : "shapes"
+        }
+      },
+      {
+        "from" : {
+          "node" : "550653F1-AA19-4675-A1A6-C667D65AEEA5",
+          "socket" : "implicit"
+        },
+        "to" : {
+          "node" : "6341A5FC-7040-4A93-AD51-5D729192A54D",
+          "socket" : "implicit"
+        }
+      },
+      {
+        "from" : {
+          "node" : "6341A5FC-7040-4A93-AD51-5D729192A54D",
+          "socket" : "mesh"
+        },
+        "to" : {
+          "node" : "653CDEF1-1718-427E-9CA6-6800F1FC1842",
+          "socket" : "mesh"
+        }
+      }
+    ],
+    "nodes" : [
+      {
+        "id" : "550653F1-AA19-4675-A1A6-C667D65AEEA5",
+        "inputValues" : {
+          "blend radius" : {
+            "type" : "number",
+            "value" : 5
+          },
+          "continuity" : {
+            "type" : "integer",
+            "value" : 1
+          }
+        },
+        "isOutput" : false,
+        "name" : "Union",
+        "position" : {
+          "x" : 320,
+          "y" : 648
+        },
+        "typeID" : "creator.implicitUnion",
+        "typeVersion" : 2
+      },
+      {
+        "id" : "6341A5FC-7040-4A93-AD51-5D729192A54D",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Mesh",
+        "position" : {
+          "x" : 480,
+          "y" : 512
+        },
+        "typeID" : "creator.mesh",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "653CDEF1-1718-427E-9CA6-6800F1FC1842",
+        "inputValues" : {
+
+        },
+        "isOutput" : true,
+        "name" : "Blend",
+        "position" : {
+          "x" : 640,
+          "y" : 648
+        },
+        "typeID" : "creator.output",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "78B3223F-E2C8-452D-A57E-DAE27892559F",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Merge",
+        "position" : {
+          "x" : 160,
+          "y" : 496
+        },
+        "typeID" : "creator.merge",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "CB9035C0-6487-4608-A8B0-AB3B308E0CF4",
+        "inputValues" : {
+          "radius" : {
+            "type" : "number",
+            "value" : 23
+          }
+        },
+        "isOutput" : false,
+        "name" : "Sphere",
+        "position" : {
+          "x" : 0,
+          "y" : 240
+        },
+        "typeID" : "creator.implicitSphere",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "FAE0BD12-907C-436B-9C6B-93F87667C90B",
+        "inputValues" : {
+          "corner radius" : {
+            "type" : "number",
+            "value" : 4
+          },
+          "size" : {
+            "type" : "vector",
+            "value" : {
+              "x" : 70,
+              "y" : 50,
+              "z" : 16
+            }
+          }
+        },
+        "isOutput" : false,
+        "name" : "Box",
+        "position" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "typeID" : "creator.implicitBox",
+        "typeVersion" : 1
+      }
+    ],
+    "parameters" : [
+
+    ]
+  },
+  "viewState" : {
+    "canvasOffset" : {
+      "x" : 16,
+      "y" : 16
+    },
+    "canvasZoom" : 0.9,
+    "dock" : "left",
+    "showsLibrary" : true,
+    "zebra" : {
+      "blackShare" : 0.5,
+      "direction" : "horizontal",
+      "isOn" : true,
+      "stripes" : 16
+    }
+  }
+}

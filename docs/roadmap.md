@@ -1,7 +1,7 @@
 # Roadmap
 
 This page gathers the sub-projects in one place. Each sub-project has its own spec in `docs/superpowers/specs/`, which is binding,
-and its own plans in `docs/superpowers/plans/`. The order below is the build order. Status is as of 2026-10-23.
+and its own plans in `docs/superpowers/plans/`. The order below is the build order. Status is as of 2026-11-29; "done" means the code is merged, and human checks are pending for most rows (`docs/verification/human-checks.md`).
 
 | # | Sub-project | Spec | Status |
 |---|---|---|---|
@@ -11,13 +11,24 @@ and its own plans in `docs/superpowers/plans/`. The order below is the build ord
 | — | Selection, groups, canvas comments | `2026-10-09-selection-groups-comments-design.md` | done |
 | 7a | Data trees and feature patterns | `2026-10-10-patterns-trees-design.md` | done |
 | 7b | Fields | `2026-10-12-fields-design.md` | done |
-| 7c | Implicit geometry and lattices | `2026-10-13-implicit-lattices-design.md` | in progress (7c-4 is merged, 7d next): 7c-1, 7c-1g, 7c-2, 7c-3 and 7c-3f are merged; 7c-3's two known issues (trapped voids and thin walls, erratum M5) are resolved by 7c-3f (erratum D18: a blended skin join and robust checks; merged with the acceptance met: 0 voids, 0 thin walls; human check IL-10 pending); 7c-4 conformal (Cylindrical, Spherical and Face mappings on the three lattice nodes, Errata D20) is merged, its human checks IM-14 to IM-18 pending |
+| 7c | Implicit geometry and lattices | `2026-10-13-implicit-lattices-design.md` | done: 7c-core, 7c-1g (GPU meshing on Metal), 7c-2 (TPMS, strut and Voronoi lattices), 7c-3 (mesh tools) and 7c-3f (blended skin join, robust trapped-void and thin-wall checks, erratum D18; acceptance met: 0 voids, 0 thin walls) and 7c-4 (Cylindrical, Spherical and Face mappings, Errata D20) are merged; human checks IL-10 and IM-14 to IM-18 pending |
 | 7d | Surface textures (knurl, hex, voronoi, embossed skins by displacement) | `2026-11-29-surface-textures-design.md` | in progress: 7d-1 (the Texture node, Knurl pattern, face picking, chart, GPU and export; Errata 7d-1) is done, its human checks (group TX) pending; 7d-2 (Hex, Voronoi, Image and Field patterns, texture-2) is next |
-| XP | Cross-platform: Linux and Windows on MetalUI's SDL backend | `2026-10-13-cross-platform-design.md` | xp-1 (everything but the viewport and OCCT) merged; xp-2 (OCCT on Linux and Windows, tarball, AppImage, zip; plan `2026-10-21-xp-2-occt-linux-windows.md`) merged; xp-3 (the 3D viewport on SDL GPU, Metal kept on macOS; plan `2026-10-21-xp-3-sdl-gpu-viewport.md`) merged, its human checks XP-20 to XP-26 pending; xp-c (implicit evaluation and meshing on SDL GPU, a shader per shape compiled at run time as on macOS; plan `2026-10-22-xp-c-sdl-gpu-meshing.md`) merged, its human checks XP-27 to XP-30 pending |
-| 8 | Variants and versions UI | not written (graph parameters are already designed for it, slice spec §4.1) | after 7 |
-| 9 | **Class A surfaces** | not written | after 8 (added 2026-10-14) |
+| XP | Cross-platform: Linux and Windows on MetalUI's SDL backend | `2026-10-13-cross-platform-design.md` | done: xp-1 (everything but the viewport and OCCT), xp-2 (OCCT on Linux and Windows; tarball, AppImage, zip), xp-3 (the 3D viewport on SDL GPU, Metal kept on macOS) and xp-c (implicit evaluation and meshing on SDL GPU) are merged; CI builds and tests Linux (x86_64, aarch64) and Windows; human checks XP-20 to XP-30 pending |
+| 8 | Variants and versions UI | not written (graph parameters are already designed for it, slice spec §4.1) | not designed or built |
+| — | Section analysis and Measure (section plane, distances between picks with measurements kept in the file, continuity readout) | `2026-10-30-section-measure-design.md` | done (PR #1; mesh Measure in PR #28); human checks pending |
+| — | Driving dimensions on the model and in sketches (DIM-1 to DIM-4) | `2026-10-27-driving-dimensions-design.md` | done (merged DIM-1 to DIM-4); human checks pending |
+| — | Cable ties (bundling wires in the graph editor) | `2026-10-26-cable-ties-design.md` | done (merged); human checks pending |
+| — | Zebra stripes | `2026-11-01-zebra-design.md` | done (PR #2); human checks pending |
+| — | G2 surfacing: curvature-continuous fillets, G2 joins, implicit smooth unions (PRs #3 to #10, #14, #18, #20) | `2026-11-01-g2-surfacing-design.md` | done; human checks pending |
+| — | Sketch splines (G-c, PR #11) | `2026-11-02-sketch-splines-design.md` | done; human checks pending |
+| — | Loft end conditions: Tangent (G1) and Curvature (G2) against a face (G-d, PR #13) | `2026-11-02-loft-end-conditions-design.md` | done; human checks pending |
+| — | Mesh import (STL, 3MF; PRs #24, #25 and mi-2b, #27) | `2026-11-03-mesh-import-design.md` | done; human checks pending |
+| — | MCP server for AI clients (mcp-1 and follow-ups, PRs #58 to #63; `docs/mcp.md`) | `2026-11-08-mcp-server-design.md` | done; off until switched on in the app; human checks pending |
+| — | KiCad board import, KI-1 to KI-4 (PRs #65 to #68) | `2026-11-15-kicad-import-design.md` | done; human checks pending |
+| — | Drawings DR-1 to DR-5 (sheets and views, dimensions, sections and details, GD&T, assemblies and parts lists, PDF, DXF and SVG export; PRs #76 to #80) with follow-ups (minors #82, speed #86, on-screen fixes #87, zoom text #88) | `2026-11-24-drawings-design.md` | done; human checks pending; the idle-Mac zoom benchmark still misses its budget |
+| 9 | **Class A surfaces** (NURBS surface nodes NS-1 to NS-5, PRs #69 to #73; NS-G gaps, PR #85) | `2026-11-17-nurbs-surfaces-design.md` | mostly delivered: curves and sheets, surfaces from curves, control-point editing, editing surfaces and back to solids are merged, with zebra stripes, G2 fillets and loft end conditions above; human checks NS-1 to NS-5 pending. Still open from the list below: reflection and highlight lines, curvature maps and curvature combs (the spec leaves them to a later project) |
 
-## 9. Class A surfaces (added 2026-10-14, not yet designed)
+## 9. Class A surfaces (added 2026-10-14; the design was written 2026-11-17 and most of it is built, see the table)
 
 The aim is to model the curvature-continuous freeform surfaces used for visible product skins: consumer products,
 automotive and industrial design. They are exact B-rep, so they export to STEP like the rest of the B-rep world, unlike 7c's

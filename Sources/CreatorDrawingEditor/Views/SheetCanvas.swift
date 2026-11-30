@@ -56,38 +56,78 @@ public struct SheetCanvas: Component {
         return (strokes, fills, texts, ring)
     }
 
-    /// The paper, its frame layer, the views that can show and the selection layer, in paper space.
+    /// The texts past MetalUI's re-key cap at the band's `reference`, in the order the layers paint (the frame's, each shown view's
+    /// annotations, the selection's); empty groups are left out, so the common sheet has none.
+    private func overCapGroups(
+        _ picture: SheetPicture, layers: SheetLayers, shown: [DrawingView], marked: [SheetText], reference: Double,
+        colors: DrawingColors
+    ) -> [SheetOverCapTexts.Group] {
+        var groups: [SheetOverCapTexts.Group] = []
+        func add(_ id: String, _ texts: [SheetText], ink: HexColor, warning: HexColor, opacity: Double = 1) {
+            let over = SheetTextZoom.overCap(texts, reference: reference)
+            if !over.isEmpty { groups.append(.init(id: id, texts: over, ink: ink, warning: warning, opacity: opacity)) }
+        }
+        add("frame", layers.frame.texts, ink: colors.ink, warning: colors.warning)
+        for view in shown {
+            let texts = layers.annotations(of: view.id).texts
+            let pending = model.contents[view.id]?.isPending ?? false
+            add("\(view.id):text", texts.filter { !$0.isNotice }, ink: colors.ink, warning: colors.warning, opacity: pending ? 0.4 : 1)
+            add("\(view.id):notice", texts.filter(\.isNotice), ink: colors.ink, warning: colors.warning)
+        }
+        add("selection", marked, ink: colors.highlight, warning: colors.highlight)
+        return groups
+    }
+
+    /// The paper, then the layers under one scale, in paper space. Every layer is built at the octave band's reference zoom
+    /// (`SheetTextZoom.reference`), so its `==` holds across a zoom step within the band, and the group is drawn under
+    /// `scaleEffect(zoom / reference)`: MetalUI re-keys the text and paths in it on its 2^(1/8) ladder (DZ-a, DZ-b) and the
+    /// floor of one point keeps a hairline visible. Only text past the re-key cap is built at the true zoom, over the group.
     private func paperStack(
         _ picture: SheetPicture, layers: SheetLayers, shown: [DrawingView], hovered: SheetStroke?, colors: DrawingColors,
         style: DrawingStyle
     ) -> some ProposalElementGroup {
         let zoom = model.transform.zoom
+        let reference = SheetTextZoom.reference(for: zoom)
         let paper = picture.size
         let marked = highlighted(in: picture, layers: layers)
+        let overCap = overCapGroups(
+            picture, layers: layers, shown: shown, marked: marked.texts, reference: reference, colors: colors)
         return ZStack(alignment: .topLeading) {
             Rectangle().fill(colors.paper.color).frame(width: (paper.x * zoom).px, height: (paper.y * zoom).px)
-            SheetFrameLayer(
-                bucket: layers.frame, images: picture.images, bitmaps: model.bitmaps, zoom: zoom, paperHeight: paper.y,
-                colors: colors, style: style)
-                .equatable()
-            ForEach(shown, id: \.id) { view in
-                // Linework under annotations, view by view, as one layer used to draw them.
-                let pending = model.contents[view.id]?.isPending ?? false
-                SheetViewLayer(
-                    id: view.id, bucket: layers.linework(of: view.id), zoom: zoom, paperHeight: paper.y, isPending: pending,
+            ZStack(alignment: .topLeading) {
+                SheetFrameLayer(
+                    bucket: layers.frame, images: picture.images, bitmaps: model.bitmaps, zoom: reference, paperHeight: paper.y,
                     colors: colors, style: style)
                     .equatable()
-                SheetAnnotationLayer(
-                    id: view.id, bucket: layers.annotations(of: view.id),
-                    frame: picture.viewFrames[view.id] ?? Rect2D(min: .zero, max: .zero), zoom: zoom, paperHeight: paper.y,
-                    isPending: pending, isSelected: model.selection.contains(view.id),
-                    hovered: hovered?.view == view.id ? hovered : nil, colors: colors, style: style)
+                ForEach(shown, id: \.id) { view in
+                    // Linework under annotations, view by view, as one layer used to draw them.
+                    let pending = model.contents[view.id]?.isPending ?? false
+                    SheetViewLayer(
+                        id: view.id, bucket: layers.linework(of: view.id), zoom: reference, paperHeight: paper.y,
+                        isPending: pending, colors: colors, style: style)
+                        .equatable()
+                    SheetAnnotationLayer(
+                        id: view.id, bucket: layers.annotations(of: view.id),
+                        frame: picture.viewFrames[view.id] ?? Rect2D(min: .zero, max: .zero), zoom: reference,
+                        paperHeight: paper.y, isPending: pending, isSelected: model.selection.contains(view.id),
+                        hovered: hovered?.view == view.id ? hovered : nil, colors: colors, style: style)
+                        .equatable()
+                }
+                SheetSelectionLayer(
+                    strokes: marked.strokes, fills: marked.fills, texts: marked.texts, ring: marked.ring, zoom: reference,
+                    paperHeight: paper.y, colors: colors, style: style)
                     .equatable()
             }
-            SheetSelectionLayer(
-                strokes: marked.strokes, fills: marked.fills, texts: marked.texts, ring: marked.ring, zoom: zoom,
-                paperHeight: paper.y, colors: colors, style: style)
-                .equatable()
+            .frame(width: (paper.x * reference).px, height: (paper.y * reference).px, alignment: .topLeading)
+            .scaleEffect(zoom / reference, anchor: .topLeading)
+            // A scale leaves the layout size alone, so size the group as the paper is at the true zoom: below the reference the
+            // unscaled group is larger than the paper and would move the stack's alignment.
+            .frame(width: (paper.x * zoom).px, height: (paper.y * zoom).px, alignment: .topLeading)
+            .minimumScreenLineWidth(Pixels(1))
+            ForEach(overCap) { group in
+                SheetOverCapTexts(group: group, zoom: zoom, paperHeight: paper.y)
+                    .equatable()
+            }
         }
         .offset(x: model.transform.offset.x.px, y: (model.transform.offset.y - paper.y * zoom).px)
         .allowsHitTesting(false)

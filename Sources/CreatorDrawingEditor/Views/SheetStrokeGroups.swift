@@ -5,8 +5,10 @@ import MetalUI
 
 /// A run of strokes drawn in paper space: one shape per distinct (width, pattern), each framed tightly to its own bounds so
 /// a zoomed sheet never asks for a paper-sized path. Paper space is the sheet's top left at (0, 0) in points
-/// (sheet millimetres times `zoom`, y down). Widths are at least one point; dashes are sheet millimetres times `zoom`
-/// (plan R12). Pure data: the layers that hold it are `.equatable()`.
+/// (sheet millimetres times `zoom`, y down). `zoom` is the layer's, the band's reference, not the canvas's true zoom: the canvas
+/// scales every layer by `zoom / reference` and puts `minimumScreenLineWidth(1)` over them, so a width is its millimetres times
+/// the reference and the floor keeps a hairline one point wide (DZ-b). Dashes are sheet millimetres times `zoom` (plan R12).
+/// Pure data: the layers that hold it are `.equatable()`.
 struct SheetStrokeGroups: Component {
     let strokes: [SheetStroke]
     let zoom: Double
@@ -58,7 +60,7 @@ struct SheetStrokeGroups: Component {
         case .hidden: dash = [(style.hiddenDash * zoom).px, (style.hiddenGap * zoom).px]
         case .centre: dash = style.centreDash.map { ($0 * zoom).px }
         }
-        return StrokeStyle(lineWidth: Swift.max(key.width * zoom, 1).px, lineCap: .butt, lineJoin: .round, dash: dash)
+        return StrokeStyle(lineWidth: (key.width * zoom).px, lineCap: .butt, lineJoin: .round, dash: dash)
     }
 
     var content: some ElementGroup {
@@ -84,7 +86,10 @@ struct SheetStrokeGroups: Component {
     }
 }
 
-/// Lettering in paper space: each text's top left sits `SheetTextView.lift` above its baseline.
+/// Lettering in paper space: each text's top left sits `SheetTextView.lift` above its baseline. Every text it is given is laid out
+/// at `zoom`, which a sheet layer sets to the band's reference; the canvas's shared `scaleEffect` carries it to the true zoom, so
+/// whole-turn and rotated text alike are re-keyed by MetalUI (DZ-a). Callers pick the texts: a layer passes
+/// `SheetTextZoom.scaled(_:reference:)`, the canvas's over-cap group (at the true zoom) the others.
 struct SheetTexts: Component {
     let texts: [SheetText]
     let zoom: Double
@@ -93,28 +98,22 @@ struct SheetTexts: Component {
     let warning: HexColor
 
     var content: some ElementGroup {
-        let reference = SheetTextZoom.reference(for: zoom)
-        // Angle 0, so a text of 2π gives MetalUI no rotation to resample under (R8).
-        let upright = texts.filter { SheetTextZoom.isScaled($0, zoom: zoom) }.map { text -> SheetText in
-            var copy = text
-            copy.angle = 0
-            return copy
-        }
-        let rotated = texts.filter { !SheetTextZoom.isScaled($0, zoom: zoom) }
-        return ZStack(alignment: .topLeading) {
-            if !upright.isEmpty {
-                // Laid out at the band's reference zoom and scaled from the paper's top left (zoom-text plan R1, R3).
-                ZStack(alignment: .topLeading) {
-                    SheetUprightTexts(texts: upright, reference: reference, paperHeight: paperHeight, ink: ink, warning: warning)
-                        .equatable()
-                }
-                .scaleEffect(zoom / reference, anchor: .topLeading)
-            }
-            ForEach(rotated.indices, id: \.self) { index in
+        ZStack(alignment: .topLeading) {
+            ForEach(texts.indices, id: \.self) { index in
+                // A whole number of turns is drawn with angle 0, so MetalUI gets no rotation to resample under.
                 SheetTextView(
-                    text: rotated[index], zoom: zoom, paperHeight: paperHeight,
-                    color: rotated[index].isNotice || rotated[index].isLost ? warning : ink)
+                    text: SheetTextZoom.isUpright(texts[index]) ? texts[index].uprighted : texts[index], zoom: zoom,
+                    paperHeight: paperHeight, color: texts[index].isNotice || texts[index].isLost ? warning : ink)
             }
         }
+    }
+}
+
+extension SheetTexts {
+    /// The texts of `texts` that ride the canvas's shared scale at `reference` (`SheetTextZoom.isScaled`), laid out at it.
+    init(scaling texts: [SheetText], reference: Double, paperHeight: Double, ink: HexColor, warning: HexColor) {
+        self.init(
+            texts: SheetTextZoom.scaled(texts, reference: reference), zoom: reference, paperHeight: paperHeight, ink: ink,
+            warning: warning)
     }
 }

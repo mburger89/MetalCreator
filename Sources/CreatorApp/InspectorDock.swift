@@ -19,7 +19,7 @@ struct InspectorDock: Component {
             } else if model.mode == .drawing {
                 SketchChrome(.inspector) { DrawingInspector(model: model.drawing.editor) }
             } else {
-                InspectorPanel(model: model.editor, reservedHeight: AppLayout.inspectorReservedHeight).equatable()
+                InspectorPanel(model: model.editor).equatable()
             }
         }
         .keyContext(AppKeyContext.panel)

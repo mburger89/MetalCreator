@@ -1,0 +1,1343 @@
+{
+  "definitions" : [
+
+  ],
+  "formatVersion" : 21,
+  "graph" : {
+    "drawings" : {
+      "partNames" : [
+        {
+          "name" : "Bracket",
+          "part" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A"
+        }
+      ],
+      "settings" : {
+        "generalTolerance" : {
+          "geometric" : "K",
+          "size" : "m",
+          "type" : "iso2768"
+        },
+        "standard" : "iso",
+        "titleBlockDefaults" : {
+
+        }
+      },
+      "sheets" : [
+        {
+          "annotations" : [
+            {
+              "id" : "2C088825-244B-4629-A3E0-0ED1501C6616",
+              "kind" : {
+                "dimension" : {
+                  "anchors" : [
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 0,
+                              "node" : "8352D174-74B5-4FD3-9E85-A29767F9C9EB",
+                              "role" : {
+                                "edge" : {
+                                  "first" : [
+                                    {
+                                      "item" : 0,
+                                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 3
+                                      }
+                                    },
+                                    {
+                                      "item" : 0,
+                                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 6
+                                      }
+                                    }
+                                  ],
+                                  "second" : [
+                                    {
+                                      "item" : 0,
+                                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                                      "role" : {
+                                        "role" : "startCap"
+                                      }
+                                    },
+                                    {
+                                      "item" : 0,
+                                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 4
+                                      }
+                                    }
+                                  ]
+                                },
+                                "role" : "blend"
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 3
+                              }
+                            },
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 6
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "edge"
+                    }
+                  ],
+                  "kind" : {
+                    "direction" : "vertical",
+                    "type" : "linear"
+                  },
+                  "placement" : {
+                    "angle" : 0,
+                    "offset" : 14
+                  }
+                },
+                "type" : "dimension"
+              },
+              "last" : {
+                "figure" : {
+                  "direction" : {
+                    "x" : 0,
+                    "y" : 1
+                  },
+                  "points" : [
+                    {
+                      "x" : -30,
+                      "y" : 30
+                    },
+                    {
+                      "x" : -30,
+                      "y" : 0
+                    }
+                  ],
+                  "type" : "linear"
+                },
+                "lines" : [
+                  "30"
+                ],
+                "values" : [
+                  30
+                ]
+              },
+              "view" : "2052D9FA-5117-472B-97C9-08EE913C58A4"
+            },
+            {
+              "id" : "34B7DD33-16E5-46BB-8F68-DBA2C1900B5F",
+              "kind" : {
+                "dimension" : {
+                  "anchors" : [
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 0,
+                              "node" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 0
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "endCap"
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "centre"
+                    },
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 1,
+                              "node" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 0
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "endCap"
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "centre"
+                    }
+                  ],
+                  "kind" : {
+                    "direction" : "horizontal",
+                    "type" : "linear"
+                  },
+                  "placement" : {
+                    "angle" : 0,
+                    "offset" : 10
+                  }
+                },
+                "type" : "dimension"
+              },
+              "last" : {
+                "figure" : {
+                  "direction" : {
+                    "x" : 1,
+                    "y" : 0
+                  },
+                  "points" : [
+                    {
+                      "x" : -10,
+                      "y" : -8
+                    },
+                    {
+                      "x" : 10,
+                      "y" : -8
+                    }
+                  ],
+                  "type" : "linear"
+                },
+                "lines" : [
+                  "20"
+                ],
+                "values" : [
+                  20
+                ]
+              },
+              "view" : "D4CFDFAC-E654-4F35-8299-49B37D1061F3"
+            },
+            {
+              "id" : "6EF1D56F-9BD1-4832-92CC-5E6A0A0A17D4",
+              "kind" : {
+                "dimension" : {
+                  "anchors" : [
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 0,
+                              "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 3
+                              }
+                            },
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 6
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 7
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "edge"
+                    },
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 0,
+                              "node" : "8352D174-74B5-4FD3-9E85-A29767F9C9EB",
+                              "role" : {
+                                "edge" : {
+                                  "first" : [
+                                    {
+                                      "item" : 0,
+                                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 1
+                                      }
+                                    },
+                                    {
+                                      "item" : 0,
+                                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 2
+                                      }
+                                    }
+                                  ],
+                                  "second" : [
+                                    {
+                                      "item" : 0,
+                                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                                      "role" : {
+                                        "role" : "startCap"
+                                      }
+                                    },
+                                    {
+                                      "item" : 0,
+                                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                                      "role" : {
+                                        "role" : "side",
+                                        "segment" : 4
+                                      }
+                                    }
+                                  ]
+                                },
+                                "role" : "blend"
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 1
+                              }
+                            },
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 2
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "edge"
+                    }
+                  ],
+                  "kind" : {
+                    "direction" : "horizontal",
+                    "type" : "linear"
+                  },
+                  "placement" : {
+                    "angle" : 0,
+                    "offset" : 14
+                  }
+                },
+                "type" : "dimension"
+              },
+              "last" : {
+                "figure" : {
+                  "direction" : {
+                    "x" : 1,
+                    "y" : 0
+                  },
+                  "points" : [
+                    {
+                      "x" : -30,
+                      "y" : 5.5
+                    },
+                    {
+                      "x" : 30,
+                      "y" : 30
+                    }
+                  ],
+                  "type" : "linear"
+                },
+                "lines" : [
+                  "60"
+                ],
+                "values" : [
+                  60
+                ]
+              },
+              "view" : "2052D9FA-5117-472B-97C9-08EE913C58A4"
+            },
+            {
+              "id" : "A20AFB3C-47E3-4CFC-AEB8-FD500E62B911",
+              "kind" : {
+                "dimension" : {
+                  "anchors" : [
+                    {
+                      "pick" : {
+                        "key" : {
+                          "first" : [
+                            {
+                              "item" : 0,
+                              "node" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+                              "role" : {
+                                "role" : "side",
+                                "segment" : 0
+                              }
+                            }
+                          ],
+                          "second" : [
+                            {
+                              "item" : 0,
+                              "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                              "role" : {
+                                "role" : "endCap"
+                              }
+                            }
+                          ]
+                        },
+                        "matchCount" : 1
+                      },
+                      "type" : "edge"
+                    }
+                  ],
+                  "kind" : {
+                    "type" : "diameter"
+                  },
+                  "placement" : {
+                    "angle" : 0,
+                    "offset" : 8
+                  }
+                },
+                "type" : "dimension"
+              },
+              "last" : {
+                "figure" : {
+                  "center" : {
+                    "x" : -10,
+                    "y" : -8
+                  },
+                  "isDiameter" : true,
+                  "radius" : 2.5,
+                  "type" : "radial"
+                },
+                "lines" : [
+                  "Ø5"
+                ],
+                "values" : [
+                  5
+                ]
+              },
+              "view" : "D4CFDFAC-E654-4F35-8299-49B37D1061F3"
+            }
+          ],
+          "id" : "4813EC51-53E6-462F-993A-3FA6C3347CF0",
+          "name" : "Sheet 1",
+          "orientation" : "landscape",
+          "scale" : {
+            "denominator" : 1,
+            "numerator" : 2
+          },
+          "size" : "a3",
+          "titleBlock" : {
+            "date" : "2026-11-28",
+            "drawingNumber" : "MC-0001",
+            "drawnBy" : "MetalCreator",
+            "material" : "Aluminium 6061-T6",
+            "owner" : "MetalCreator",
+            "revision" : "A",
+            "title" : "Bracket"
+          },
+          "views" : [
+            {
+              "center" : {
+                "x" : 230,
+                "y" : 120
+              },
+              "id" : "1BE7C768-8197-43FC-B7E5-9906B5A448C5",
+              "kind" : "base",
+              "orientation" : {
+                "standard" : {
+                  "_0" : "isometricFrontRight"
+                }
+              },
+              "showsCentreMarks" : true,
+              "showsHidden" : false,
+              "showsLabel" : false,
+              "showsTangent" : true,
+              "source" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A"
+            },
+            {
+              "center" : {
+                "x" : 110,
+                "y" : 215
+              },
+              "id" : "2052D9FA-5117-472B-97C9-08EE913C58A4",
+              "kind" : "base",
+              "orientation" : {
+                "standard" : {
+                  "_0" : "front"
+                }
+              },
+              "showsCentreMarks" : true,
+              "showsHidden" : false,
+              "showsLabel" : false,
+              "showsTangent" : true,
+              "source" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A"
+            },
+            {
+              "alignment" : {
+                "axis" : "horizontal",
+                "parent" : "2052D9FA-5117-472B-97C9-08EE913C58A4"
+              },
+              "center" : {
+                "x" : 230,
+                "y" : 215
+              },
+              "id" : "BDE6739E-ADAD-4CA8-86C4-1E0D131E0130",
+              "kind" : "projected",
+              "orientation" : {
+                "custom" : {
+                  "_0" : {
+                    "direction" : {
+                      "x" : 1,
+                      "y" : 0,
+                      "z" : 0
+                    },
+                    "up" : {
+                      "x" : 0,
+                      "y" : 0,
+                      "z" : 1
+                    }
+                  }
+                }
+              },
+              "showsCentreMarks" : true,
+              "showsHidden" : false,
+              "showsLabel" : false,
+              "showsTangent" : true,
+              "source" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A"
+            },
+            {
+              "alignment" : {
+                "axis" : "vertical",
+                "parent" : "2052D9FA-5117-472B-97C9-08EE913C58A4"
+              },
+              "center" : {
+                "x" : 110,
+                "y" : 120
+              },
+              "id" : "D4CFDFAC-E654-4F35-8299-49B37D1061F3",
+              "kind" : "projected",
+              "orientation" : {
+                "custom" : {
+                  "_0" : {
+                    "direction" : {
+                      "x" : -0,
+                      "y" : -0,
+                      "z" : -1
+                    },
+                    "up" : {
+                      "x" : 0,
+                      "y" : 1,
+                      "z" : 0
+                    }
+                  }
+                }
+              },
+              "showsCentreMarks" : true,
+              "showsHidden" : false,
+              "showsLabel" : false,
+              "showsTangent" : true,
+              "source" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A"
+            }
+          ]
+        }
+      ]
+    },
+    "links" : [
+      {
+        "from" : {
+          "node" : "DEAE086C-F71B-4FB3-B178-164A282CCF74",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "228DD4E4-4557-4314-8CFF-5CF30A32ABB7",
+          "socket" : "solid"
+        }
+      },
+      {
+        "from" : {
+          "node" : "228DD4E4-4557-4314-8CFF-5CF30A32ABB7",
+          "socket" : "edges"
+        },
+        "to" : {
+          "node" : "29C4893B-D135-47EE-B038-C191DC5371FD",
+          "socket" : "a"
+        }
+      },
+      {
+        "from" : {
+          "node" : "AF0826B3-75E1-4FFD-ABEE-81B8D657EF24",
+          "socket" : "edges"
+        },
+        "to" : {
+          "node" : "29C4893B-D135-47EE-B038-C191DC5371FD",
+          "socket" : "b"
+        }
+      },
+      {
+        "from" : {
+          "node" : "BA9EF7D9-869C-402B-8F64-96B71BDB401D",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A",
+          "socket" : "solid"
+        }
+      },
+      {
+        "from" : {
+          "node" : "C189EB10-2857-49F7-9AB4-C77007E908F3",
+          "socket" : "integer"
+        },
+        "to" : {
+          "node" : "70F3488D-83AB-413E-AB06-801F89C92424",
+          "socket" : "total"
+        }
+      },
+      {
+        "from" : {
+          "node" : "8BD905B2-4807-49F8-9739-230B9F0F6FA1",
+          "socket" : "profile"
+        },
+        "to" : {
+          "node" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+          "socket" : "profile"
+        }
+      },
+      {
+        "from" : {
+          "node" : "29C4893B-D135-47EE-B038-C191DC5371FD",
+          "socket" : "edges"
+        },
+        "to" : {
+          "node" : "8352D174-74B5-4FD3-9E85-A29767F9C9EB",
+          "socket" : "edges"
+        }
+      },
+      {
+        "from" : {
+          "node" : "B25222C5-338B-4624-A27F-E36127C3331F",
+          "socket" : "profile"
+        },
+        "to" : {
+          "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+          "socket" : "profile"
+        }
+      },
+      {
+        "from" : {
+          "node" : "70F3488D-83AB-413E-AB06-801F89C92424",
+          "socket" : "points"
+        },
+        "to" : {
+          "node" : "8BD905B2-4807-49F8-9739-230B9F0F6FA1",
+          "socket" : "plane"
+        }
+      },
+      {
+        "from" : {
+          "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "A25CE097-B173-4E23-9391-D7F5EA58D3C6",
+          "socket" : "target"
+        }
+      },
+      {
+        "from" : {
+          "node" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "A25CE097-B173-4E23-9391-D7F5EA58D3C6",
+          "socket" : "tools"
+        }
+      },
+      {
+        "from" : {
+          "node" : "DEAE086C-F71B-4FB3-B178-164A282CCF74",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "AF0826B3-75E1-4FFD-ABEE-81B8D657EF24",
+          "socket" : "solid"
+        }
+      },
+      {
+        "from" : {
+          "node" : "2FBE9BBD-8F78-4DCB-BDDE-81B8ED8A6732",
+          "socket" : "plane"
+        },
+        "to" : {
+          "node" : "B25222C5-338B-4624-A27F-E36127C3331F",
+          "socket" : "plane"
+        }
+      },
+      {
+        "from" : {
+          "node" : "8770906F-86F0-4A05-8C7B-02D7C9479096",
+          "socket" : "number"
+        },
+        "to" : {
+          "node" : "B25222C5-338B-4624-A27F-E36127C3331F",
+          "socket" : "width"
+        }
+      },
+      {
+        "from" : {
+          "node" : "C98EFD42-568F-4909-939C-C94067F28434",
+          "socket" : "edges"
+        },
+        "to" : {
+          "node" : "BA9EF7D9-869C-402B-8F64-96B71BDB401D",
+          "socket" : "edges"
+        }
+      },
+      {
+        "from" : {
+          "node" : "8352D174-74B5-4FD3-9E85-A29767F9C9EB",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "C98EFD42-568F-4909-939C-C94067F28434",
+          "socket" : "solid"
+        }
+      },
+      {
+        "from" : {
+          "node" : "8770906F-86F0-4A05-8C7B-02D7C9479096",
+          "socket" : "number"
+        },
+        "to" : {
+          "node" : "D8E0B0B9-33C3-42C2-87D4-DF9826DE39AE",
+          "socket" : "width"
+        }
+      },
+      {
+        "from" : {
+          "node" : "A25CE097-B173-4E23-9391-D7F5EA58D3C6",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "DEAE086C-F71B-4FB3-B178-164A282CCF74",
+          "socket" : "target"
+        }
+      },
+      {
+        "from" : {
+          "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+          "socket" : "solid"
+        },
+        "to" : {
+          "node" : "DEAE086C-F71B-4FB3-B178-164A282CCF74",
+          "socket" : "tools"
+        }
+      },
+      {
+        "from" : {
+          "node" : "36B02B6D-5380-4FE6-B12A-634C9E1F37CF",
+          "socket" : "number"
+        },
+        "to" : {
+          "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+          "socket" : "distance"
+        }
+      },
+      {
+        "from" : {
+          "node" : "D8E0B0B9-33C3-42C2-87D4-DF9826DE39AE",
+          "socket" : "profile"
+        },
+        "to" : {
+          "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+          "socket" : "profile"
+        }
+      }
+    ],
+    "nodes" : [
+      {
+        "id" : "228DD4E4-4557-4314-8CFF-5CF30A32ABB7",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Edges by Direction",
+        "position" : {
+          "x" : 1120,
+          "y" : 432
+        },
+        "typeID" : "creator.edgesByDirection",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "29C4893B-D135-47EE-B038-C191DC5371FD",
+        "inputValues" : {
+          "operation" : {
+            "type" : "integer",
+            "value" : 2
+          }
+        },
+        "isOutput" : false,
+        "name" : "Edge Set Op",
+        "position" : {
+          "x" : 1280,
+          "y" : 568
+        },
+        "typeID" : "creator.edgeSetOp",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "2FBE9BBD-8F78-4DCB-BDDE-81B8ED8A6732",
+        "inputValues" : {
+          "offset" : {
+            "type" : "number",
+            "value" : -20
+          },
+          "orientation" : {
+            "type" : "integer",
+            "value" : 1
+          }
+        },
+        "isOutput" : false,
+        "name" : "Plane",
+        "position" : {
+          "x" : 0,
+          "y" : 240
+        },
+        "typeID" : "creator.plane",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "36B02B6D-5380-4FE6-B12A-634C9E1F37CF",
+        "inputValues" : {
+          "parameter" : {
+            "type" : "text",
+            "value" : "437AFDCE-4261-4B60-A4BA-E1966DE6DFD5"
+          }
+        },
+        "isOutput" : false,
+        "name" : "Graph Parameter",
+        "position" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "typeID" : "creator.graphParameter",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "5C89FC45-63E5-478F-8285-BEF16D75FF6A",
+        "inputValues" : {
+
+        },
+        "isOutput" : true,
+        "name" : "Bracket",
+        "position" : {
+          "x" : 1920,
+          "y" : 816
+        },
+        "typeID" : "creator.output",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "70F3488D-83AB-413E-AB06-801F89C92424",
+        "inputValues" : {
+          "countY" : {
+            "type" : "integer",
+            "value" : 2
+          },
+          "spacingX" : {
+            "type" : "number",
+            "value" : 20
+          },
+          "spacingY" : {
+            "type" : "number",
+            "value" : 16
+          }
+        },
+        "isOutput" : false,
+        "name" : "Grid Points",
+        "position" : {
+          "x" : 320,
+          "y" : 872
+        },
+        "typeID" : "creator.gridPoints",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "78874DCD-C5B6-42EF-A68D-265F179005CF",
+        "inputValues" : {
+          "distance" : {
+            "type" : "number",
+            "value" : 20
+          },
+          "mode" : {
+            "type" : "integer",
+            "value" : 1
+          }
+        },
+        "isOutput" : false,
+        "name" : "Extrude",
+        "position" : {
+          "x" : 640,
+          "y" : 1464
+        },
+        "typeID" : "creator.extrude",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "8352D174-74B5-4FD3-9E85-A29767F9C9EB",
+        "inputValues" : {
+          "radius" : {
+            "type" : "number",
+            "value" : 3
+          },
+          "showHandle" : {
+            "type" : "bool",
+            "value" : true
+          }
+        },
+        "isOutput" : false,
+        "name" : "Fillet",
+        "position" : {
+          "x" : 1440,
+          "y" : 704
+        },
+        "typeID" : "creator.fillet",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+        "inputValues" : {
+          "distance" : {
+            "type" : "number",
+            "value" : 8
+          }
+        },
+        "isOutput" : false,
+        "name" : "Extrude",
+        "position" : {
+          "x" : 480,
+          "y" : 112
+        },
+        "typeID" : "creator.extrude",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "8770906F-86F0-4A05-8C7B-02D7C9479096",
+        "inputValues" : {
+          "parameter" : {
+            "type" : "text",
+            "value" : "30C0CF28-627A-401C-BF2D-33D5304534B5"
+          }
+        },
+        "isOutput" : false,
+        "name" : "Graph Parameter",
+        "position" : {
+          "x" : 160,
+          "y" : 736
+        },
+        "typeID" : "creator.graphParameter",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "8BD905B2-4807-49F8-9739-230B9F0F6FA1",
+        "inputValues" : {
+          "diameter" : {
+            "type" : "number",
+            "value" : 5
+          }
+        },
+        "isOutput" : false,
+        "name" : "Circle",
+        "position" : {
+          "x" : 480,
+          "y" : 1352
+        },
+        "typeID" : "creator.circle",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "A25CE097-B173-4E23-9391-D7F5EA58D3C6",
+        "inputValues" : {
+          "operation" : {
+            "type" : "integer",
+            "value" : 1
+          }
+        },
+        "isOutput" : false,
+        "name" : "Boolean",
+        "position" : {
+          "x" : 800,
+          "y" : 1016
+        },
+        "typeID" : "creator.boolean",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "AF0826B3-75E1-4FFD-ABEE-81B8D657EF24",
+        "inputValues" : {
+          "convexity" : {
+            "type" : "integer",
+            "value" : 1
+          }
+        },
+        "isOutput" : false,
+        "name" : "Edge Filter",
+        "position" : {
+          "x" : 1120,
+          "y" : 704
+        },
+        "typeID" : "creator.edgeFilter",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "B25222C5-338B-4624-A27F-E36127C3331F",
+        "inputValues" : {
+          "anchor" : {
+            "type" : "integer",
+            "value" : 7
+          },
+          "height" : {
+            "type" : "number",
+            "value" : 30
+          }
+        },
+        "isOutput" : false,
+        "name" : "Rectangle",
+        "position" : {
+          "x" : 320,
+          "y" : 264
+        },
+        "typeID" : "creator.rectangle",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "BA9EF7D9-869C-402B-8F64-96B71BDB401D",
+        "inputValues" : {
+          "distance" : {
+            "type" : "number",
+            "value" : 0.5
+          },
+          "showHandle" : {
+            "type" : "bool",
+            "value" : true
+          }
+        },
+        "isOutput" : false,
+        "name" : "Chamfer",
+        "position" : {
+          "x" : 1760,
+          "y" : 704
+        },
+        "typeID" : "creator.chamfer",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "C189EB10-2857-49F7-9AB4-C77007E908F3",
+        "inputValues" : {
+          "parameter" : {
+            "type" : "text",
+            "value" : "048011C6-7B45-418C-A226-E859EDC065ED"
+          }
+        },
+        "isOutput" : false,
+        "name" : "Graph Parameter",
+        "position" : {
+          "x" : 160,
+          "y" : 496
+        },
+        "typeID" : "creator.graphParameter",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "C98EFD42-568F-4909-939C-C94067F28434",
+        "inputValues" : {
+          "picks" : {
+            "type" : "edgePicks",
+            "value" : [
+              {
+                "key" : {
+                  "first" : [
+                    {
+                      "item" : 0,
+                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 3
+                      }
+                    },
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 6
+                      }
+                    }
+                  ],
+                  "second" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "endCap"
+                      }
+                    }
+                  ]
+                },
+                "matchCount" : 2,
+                "runCount" : 1
+              },
+              {
+                "key" : {
+                  "first" : [
+                    {
+                      "item" : 0,
+                      "node" : "850C9F1E-7DB5-4DF8-B2F9-B7720AA0E7D3",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 1
+                      }
+                    },
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 2
+                      }
+                    }
+                  ],
+                  "second" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "endCap"
+                      }
+                    }
+                  ]
+                },
+                "matchCount" : 2,
+                "runCount" : 1
+              },
+              {
+                "key" : {
+                  "first" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "endCap"
+                      }
+                    }
+                  ],
+                  "second" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 7
+                      }
+                    }
+                  ]
+                },
+                "matchCount" : 1
+              },
+              {
+                "key" : {
+                  "first" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "endCap"
+                      }
+                    }
+                  ],
+                  "second" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 1
+                      }
+                    }
+                  ]
+                },
+                "matchCount" : 1
+              },
+              {
+                "key" : {
+                  "first" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "endCap"
+                      }
+                    }
+                  ],
+                  "second" : [
+                    {
+                      "item" : 0,
+                      "node" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+                      "role" : {
+                        "role" : "side",
+                        "segment" : 0
+                      }
+                    }
+                  ]
+                },
+                "matchCount" : 1
+              }
+            ]
+          }
+        },
+        "isOutput" : false,
+        "name" : "Edges by Tag",
+        "position" : {
+          "x" : 1600,
+          "y" : 608
+        },
+        "typeID" : "creator.edgesByTag",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "D8E0B0B9-33C3-42C2-87D4-DF9826DE39AE",
+        "inputValues" : {
+          "cornerRadius" : {
+            "type" : "number",
+            "value" : 4
+          },
+          "height" : {
+            "type" : "number",
+            "value" : 40
+          }
+        },
+        "isOutput" : false,
+        "name" : "Rounded Rectangle",
+        "position" : {
+          "x" : 320,
+          "y" : 1112
+        },
+        "typeID" : "creator.roundedRectangle",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "DEAE086C-F71B-4FB3-B178-164A282CCF74",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Boolean",
+        "position" : {
+          "x" : 960,
+          "y" : 568
+        },
+        "typeID" : "creator.boolean",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "E95F739E-F4BE-4400-91DA-A7BDF7707519",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Extrude",
+        "position" : {
+          "x" : 480,
+          "y" : 560
+        },
+        "typeID" : "creator.extrude",
+        "typeVersion" : 1
+      }
+    ],
+    "parameters" : [
+      {
+        "id" : "30C0CF28-627A-401C-BF2D-33D5304534B5",
+        "max" : 200,
+        "min" : 20,
+        "name" : "Width",
+        "type" : "number",
+        "value" : {
+          "type" : "number",
+          "value" : 60
+        }
+      },
+      {
+        "id" : "437AFDCE-4261-4B60-A4BA-E1966DE6DFD5",
+        "max" : 20,
+        "min" : 1,
+        "name" : "Wall",
+        "type" : "number",
+        "value" : {
+          "type" : "number",
+          "value" : 6
+        }
+      },
+      {
+        "id" : "048011C6-7B45-418C-A226-E859EDC065ED",
+        "max" : 20,
+        "min" : 0,
+        "name" : "Hole count",
+        "type" : "integer",
+        "value" : {
+          "type" : "integer",
+          "value" : 4
+        }
+      }
+    ]
+  },
+  "viewState" : {
+    "canvasOffset" : {
+      "x" : 16,
+      "y" : 16
+    },
+    "canvasZoom" : 0.9,
+    "dock" : "left",
+    "drawing" : {
+      "isOn" : true,
+      "sheet" : "4813EC51-53E6-462F-993A-3FA6C3347CF0"
+    },
+    "showsLibrary" : true
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "definitions" : [
+
+  ],
+  "formatVersion" : 21,
+  "graph" : {
+    "links" : [
+      {
+        "from" : {
+          "node" : "D9848C00-3198-47AD-B907-838821F21445",
+          "socket" : "implicit"
+        },
+        "to" : {
+          "node" : "CADEBEB3-FC0D-43A6-9395-45C3190CAB0A",
+          "socket" : "region"
+        }
+      },
+      {
+        "from" : {
+          "node" : "CADEBEB3-FC0D-43A6-9395-45C3190CAB0A",
+          "socket" : "implicit"
+        },
+        "to" : {
+          "node" : "0A3BB56F-80E9-4EB5-ACE1-90DB713035BA",
+          "socket" : "implicit"
+        }
+      },
+      {
+        "from" : {
+          "node" : "0A3BB56F-80E9-4EB5-ACE1-90DB713035BA",
+          "socket" : "mesh"
+        },
+        "to" : {
+          "node" : "FF7F06B8-5FDC-4F2A-9DF5-0B52A9D26D64",
+          "socket" : "mesh"
+        }
+      }
+    ],
+    "nodes" : [
+      {
+        "id" : "0A3BB56F-80E9-4EB5-ACE1-90DB713035BA",
+        "inputValues" : {
+
+        },
+        "isOutput" : false,
+        "name" : "Mesh",
+        "position" : {
+          "x" : 320,
+          "y" : 496
+        },
+        "typeID" : "creator.mesh",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "CADEBEB3-FC0D-43A6-9395-45C3190CAB0A",
+        "inputValues" : {
+          "cell size" : {
+            "type" : "number",
+            "value" : 12
+          },
+          "skin" : {
+            "type" : "number",
+            "value" : 1.5
+          },
+          "thickness" : {
+            "type" : "number",
+            "value" : 1.2
+          }
+        },
+        "isOutput" : false,
+        "name" : "TPMS",
+        "position" : {
+          "x" : 160,
+          "y" : 112
+        },
+        "typeID" : "creator.tpms",
+        "typeVersion" : 3
+      },
+      {
+        "id" : "D9848C00-3198-47AD-B907-838821F21445",
+        "inputValues" : {
+          "corner radius" : {
+            "type" : "number",
+            "value" : 5
+          },
+          "size" : {
+            "type" : "vector",
+            "value" : {
+              "x" : 60,
+              "y" : 40,
+              "z" : 30
+            }
+          }
+        },
+        "isOutput" : false,
+        "name" : "Box",
+        "position" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "typeID" : "creator.implicitBox",
+        "typeVersion" : 1
+      },
+      {
+        "id" : "FF7F06B8-5FDC-4F2A-9DF5-0B52A9D26D64",
+        "inputValues" : {
+
+        },
+        "isOutput" : true,
+        "name" : "Lattice",
+        "position" : {
+          "x" : 480,
+          "y" : 632
+        },
+        "typeID" : "creator.output",
+        "typeVersion" : 1
+      }
+    ],
+    "parameters" : [
+
+    ]
+  },
+  "viewState" : {
+    "canvasOffset" : {
+      "x" : 16,
+      "y" : 16
+    },
+    "canvasZoom" : 0.9,
+    "dock" : "left",
+    "showsLibrary" : true
+  }
+}

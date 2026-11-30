@@ -26,7 +26,7 @@ struct SheetFrameLayer: Component, Equatable {
                 strokes: bucket.strokes, zoom: zoom, paperHeight: paperHeight, ink: colors.ink, style: style, fills: bucket.fills,
                 warning: colors.warning)
             SheetTexts(
-                texts: bucket.texts, zoom: zoom, paperHeight: paperHeight, ink: colors.ink, warning: colors.warning)
+                scaling: bucket.texts, reference: zoom, paperHeight: paperHeight, ink: colors.ink, warning: colors.warning)
         }
     }
 }

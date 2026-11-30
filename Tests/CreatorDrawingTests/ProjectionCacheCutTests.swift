@@ -81,6 +81,10 @@ struct ProjectionCacheCutTests {
         older.cancel()
         _ = try await newer.value
         _ = await older.result
+        // A cancelled caller returns at once and the cache cancels the kernel's cut afterwards, from its own task (`leaveCut`),
+        // so the hook notices on a later poll: wait for it, or a busy machine reads `sawCancellation` too early.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await !observed.sawCancellation, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(1)) }
         #expect(await observed.sawCancellation, "the kernel's cut for the abandoned line was cancelled")
         #expect(await cache.cutCalls == 2)
         #expect(await cache.cachedCutCount == 1, "the abandoned cut was never cached")

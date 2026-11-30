@@ -55,6 +55,17 @@ struct CIPinTests {
         #expect(attributes.contains("\npackaging/**/*.png binary\n"), "the icon is binary: an eol rule would rewrite its bytes")
     }
 
+    /// The Pages workflow and the site check are text a bash step runs on Linux, so they sit under the LF patterns above; the
+    /// workflow must run the check it names and publish only what it checked.
+    @Test func thePagesWorkflowRunsTheSiteCheck() throws {
+        let workflow = try Self.text(".github/workflows/pages.yml")
+        #expect(workflow.contains("run: bash scripts/check-site.sh\n"))
+        #expect(workflow.contains("- \"site/**\"\n"))
+        #expect(workflow.contains("rsync -a --exclude '*.md' site/ _site/"))
+        let script = try Self.text("scripts/check-site.sh")
+        #expect(script.contains("/MetalCreator/*) continue"), "404.html's base path is this repository's")
+    }
+
     /// Both Linux packages leave the Linux job as artifacts (user decision 2). The packer for the AppImage is fetched and pinned by
     /// `scripts/package-appimage.sh` (`AppImageRecipeTests`), so the workflow names no tool.
     @Test func theLinuxJobUploadsTheTarballAndTheAppImage() throws {
