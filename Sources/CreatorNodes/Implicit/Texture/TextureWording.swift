@@ -6,6 +6,7 @@ public enum TextureWording {
     public static let noFaces = "Pick the faces to texture: Pick Faces in View…"
     public static let notFromToImplicit = "Texture needs a body straight from To Implicit (or another Texture), so it knows the faces. "
         + "Put Offset, Shell and unions after Texture."
+    public static let bodyNotReady = "The body isn't ready yet; wait for To Implicit to finish, or fix its error, then pick again."
     public static let moved = "The body was moved after it left its solid, so the picked face is no longer where the solid has it. "
         + "Texture the body before moving it."
     public static let wrongSolid = "The picked face isn't on the solid this body came from. Pick it again on that solid."

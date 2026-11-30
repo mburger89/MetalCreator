@@ -141,6 +141,33 @@ struct TextureFacePickTests {
         #expect(app.alert?.message == "A face can't be picked inside a group yet. Pick it from the top level.")
     }
 
+    @Test func clearingInsideAGroupIsRefused() async throws {
+        let setup = try await open { [top($0)] }
+        let app = setup.app
+        app.editor.selection = [setup.texture.id]
+        app.editor.groupSelection()
+        let group = try #require(app.editor.selection.first)
+        #expect(app.editor.enterGroup(group))
+        await app.settle()
+        app.clearTextureFaces(of: setup.texture.id)
+        #expect(app.alert?.message == "A face can't be picked inside a group yet. Clear it from the top level.")
+        #expect(stored(setup) != nil)
+    }
+
+    @Test func aBodyThatIsNotReadyYetIsToldToWait() async throws {
+        var builder = GraphBuilder()
+        let (_, extrude) = builder.solid(distance: 4)
+        let implicit = builder.add(ToImplicitNode.self, ["tolerance": .number(-1)])
+        let texture = builder.add(TextureNode.self)
+        builder.wire(extrude, "solid", to: implicit, "solid")
+        builder.wire(implicit, "implicit", to: texture, "body")
+        let app = await makeApp(builder.graph)
+        #expect(app.editor.result(of: implicit.id)?.state.isSuccess != true)
+        app.beginTextureFacePick(for: texture.id)
+        #expect(app.pick == nil)
+        #expect(app.alert?.message == TextureWording.bodyNotReady)
+    }
+
     @Test func aBodyNotFromToImplicitHasNothingToPickOn() async throws {
         var builder = GraphBuilder()
         let sphere = builder.add(ImplicitSphereNode.self)
