@@ -106,6 +106,15 @@ struct TextureChartBakingTests {
         #expect(tighter.spacing > chart.spacing)
     }
 
+    @Test func aFineToleranceThatOnlyReachesTheCapThroughItIsNotCoarsened() async throws {
+        // Baked at 0.1 mm the cap forces a coarser chart, but that is still finer than the 0.25 mm every chart is limited to.
+        let box = try await part(width: 10, depth: 10, height: 4, spacing: 0.1, margin: 3)
+        let chart = try await TextureChartBaker.bake(blocks: box.blocks, face: box.top, bandDepth: 2, kernel: kernel,
+                                                     maximumSamples: 350_000)
+        #expect(chart.wantedSpacing == 0.1 && chart.spacing > chart.wantedSpacing * 1.001 && chart.spacing <= TextureChart.finestSpacing)
+        #expect(!chart.isCoarsened, "spacing \(chart.spacing)")
+    }
+
     @Test func aCancelledBakeStopsAndDoesNotPoisonTheCache() async throws {
         let cache = TextureChartCache()
         let box = try await part(width: 20, depth: 10, height: 4, spacing: 0.4, margin: 3)

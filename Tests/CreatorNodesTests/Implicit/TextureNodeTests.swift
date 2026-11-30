@@ -97,7 +97,8 @@ struct TextureNodeTests {
     ])
     func aNumberOutsideItsLimitsIsRefusedInWords(_ socket: SocketName, _ value: Double, _ expected: String) async throws {
         var rig = TextureRig()
-        let node = rig.texture(over: rig.implicit, [socket: .number(value)])
+        // The angle is checked only for a form that uses it.
+        let node = rig.texture(over: rig.implicit, ["knurl": .integer(1), socket: .number(value)])
         rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
         #expect(try await rig.h.run([node]).error(node) == expected)
     }

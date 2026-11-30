@@ -67,7 +67,7 @@ public enum TextureNode: NodeDefinition {
         guard pattern == 0 else { throw NodeError.invalidValue(TextureWording.notYet(patterns[pattern])) }
         let form = KnurlForm(rawValue: try inputs.choice("knurl", options: KnurlForm.options)) ?? .diamond
         let size = try limited("size", sizeRange, unit: " mm", inputs)
-        let angle = try limited("angle", angleRange, unit: "°", inputs)
+        let angle = form.usesAngle ? try limited("angle", angleRange, unit: "°", inputs) : 0
         let margin = try limited("margin", marginRange, unit: " mm", inputs)
         let resolved = try TextureFaces.resolve(try TextureFaces.picks(context), on: solid)
         let grading = try await ImplicitGrading.make(try inputs.field("depth"), named: "depth",
@@ -90,7 +90,10 @@ public enum TextureNode: NodeDefinition {
         if charts.contains(where: \.isCoarsened) { warnings.append(TextureWording.coarsened) }
         let stretch = charts.map(\.largestStretch).max() ?? 1
         if stretch > stretchLimit { warnings.append(TextureWording.stretch(stretch)) }
-        if charts.contains(where: \.hasSingular) { warnings.append(TextureWording.singular) }
+        let reach = grading.grading.magnitude
+        if charts.contains(where: { chart in chart.singularDepth.map { $0 < reach + chart.spacing } ?? false }) {
+            warnings.append(TextureWording.singular)
+        }
         warnings += ImplicitReach.warnings(for: body, reachedBy: grading.grading.magnitude)
 
         var outputs = NodeOutputs(["implicit": .implicit(ImplicitSolid.texture(body, layers).reference)],

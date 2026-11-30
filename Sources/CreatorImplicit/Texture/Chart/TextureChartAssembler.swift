@@ -28,8 +28,8 @@ public enum TextureChartAssembler {
         let flags = TextureChartAnalysis.singularSamples(layout: layout, lookup: lookup, first: firstSamples, second: secondSamples)
         let flagged = points.indices.filter { flags[$0] }
         let singular = TextureChartAnalysis.SingularField(points: flagged.map { points[$0] })
-        let (mask, fades) = maskValues(samples: samples, points: points, bandDepth: bandDepth, spacing: layout.spacing, singular: singular,
-                              solidDistance: solidDistance)
+        let (mask, singularDepth) = maskValues(samples: samples, points: points, bandDepth: bandDepth, spacing: layout.spacing,
+                                            singular: singular, solidDistance: solidDistance)
 
         let rawBoundary = samples.map { sample -> Double in
             guard let b = sample.boundary else { return .infinity }
@@ -54,30 +54,32 @@ public enum TextureChartAssembler {
                             firstSine: first.sine.map(coordinate), second: coordinate(second.primary),
                             secondSine: second.sine.map(coordinate), mask: channel(mask, band: bandDepth + 0.5, lipschitz: slopes.mask),
                             boundary: channel(boundary, band: cap, lipschitz: slopes.boundary), rimShrink: shrink, turns: turns,
-                            slopes: slopes, hasSingular: fades, largestStretch: facts.largestStretch)
+                            slopes: slopes, singularDepth: singularDepth, largestStretch: facts.largestStretch)
     }
 
-    /// M = band · onFace · singular at every sample (R3), 0 for a sample that is not a number; and whether the singular factor is
-    /// below 1 where band · onFace is above 0, which is where the texture fades out for a singular cell (T13).
+    /// M = band · onFace · singular at every sample (R3), 0 for a sample that is not a number; and
+    /// the least distance from the face of a sample where it is below 1 and band · onFace is above 0, which is where the texture fades
+    /// out for a singular cell (T13); nil when there is none.
     private static func maskValues(samples: [FaceTextureSample], points: [Vector3], bandDepth: Double, spacing: Double,
                                    singular: TextureChartAnalysis.SingularField,
-                                   solidDistance: (Vector3) -> Double) -> (mask: [Float], fades: Bool) {
+                                   solidDistance: (Vector3) -> Double) -> (mask: [Float], singularDepth: Double?) {
         func ramp(_ x: Double) -> Double { min(max(x, 0), 1) }
         var mask = [Float](repeating: 0, count: samples.count)
-        var fades = false
+        var singularDepth: Double?
         for (index, sample) in samples.enumerated() {
             let dist = sample.distance
             guard sample.u.isFinite, sample.v.isFinite, sample.depth.isFinite, dist.isFinite else { continue }
-            let band = ramp((bandDepth + 0.5 - dist) / 0.5)
+            let band = ramp((bandDepth + LatticeMapping.fadeWidth - dist) / LatticeMapping.fadeWidth)
             guard band > 0 else { continue }
             let solid = solidDistance(points[index])
             guard solid.isFinite else { continue }
             let onFace = ramp((spacing - abs(dist - abs(solid))) / (0.75 * spacing))
             guard onFace > 0 else { continue }
-            let away = ramp((singular.distance(to: points[index], cap: FaceChart.singularCap) - 1) / 0.5)
-            if away < 1 { fades = true }
+            let reach = singular.distance(to: points[index], cap: FaceChart.singularCap)
+            let away = ramp((reach - LatticeMapping.exclusion) / LatticeMapping.fadeWidth)
+            if away < 1 { singularDepth = min(singularDepth ?? dist, dist) }
             mask[index] = Float(band * onFace * away)
         }
-        return (mask, fades)
+        return (mask, singularDepth)
     }
 }

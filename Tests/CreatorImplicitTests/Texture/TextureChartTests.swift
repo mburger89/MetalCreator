@@ -162,7 +162,7 @@ struct TextureChartTests {
     @Test func theTorusHasNoBoundaryAndNoSingular() {
         let chart = SyntheticTexture.defaultTorus.chart
         #expect(chart.boundary.pool.allSatisfy { $0 == Float(TextureChart.boundaryCap) })
-        #expect(!chart.hasSingular && chart.firstTurn != nil && chart.secondTurn != nil)
+        #expect(chart.singularDepth == nil && chart.firstTurn != nil && chart.secondTurn != nil)
         #expect(chart.boundary.channelValue(at: Vector3(10, 0, 2)) == TextureChart.boundaryCap)
     }
 
@@ -185,7 +185,7 @@ struct TextureChartTests {
 
     @Test func theConeIsSingularAtItsApexAndFadesThere() {
         let chart = SyntheticTexture.defaultCone.chart
-        #expect(chart.hasSingular)
+        #expect(chart.singularDepth != nil)
         let (sine, cosine) = (10 / 325.0.squareRoot(), 15 / 325.0.squareRoot())
         func onFace(_ a: Double, _ angle: Double) -> Vector3 { Vector3(a * sine * cos(angle), a * sine * sin(angle), a * cosine) }
         // The axis is 0.17 mm away at a = 0.3 and the singular samples are within about 0.35 mm of it, so every corner is within 0.85 mm
@@ -216,15 +216,17 @@ struct TextureChartTests {
         }
     }
 
-    @Test func aThinRodFadesAtItsAxis() {
+    @Test func aThinRodFadesAtItsAxis() throws {
         // A rod of radius 3 with depth −2 reaches within 1.5 mm of its axis, where the singular factor is below 1.
         let rod = SyntheticTexture.cylinder(radius: 3)
-        #expect(rod.chart.hasSingular)
+        // The samples that fade are within about 1.5 mm of the axis, which is 3 mm from the face, so the fade is no nearer than about 1.2 mm.
+        let depth = try #require(rod.chart.singularDepth)
+        #expect(depth > 1 && depth < 2, "the least fading depth is \(depth)")
         #expect(rod.chart.mask.channelValue(at: Vector3(0, 0, 0)) == 0)
     }
 
     @Test func aCylinderAndAPlateHaveNoSingularSample() {
-        #expect(!SyntheticTexture.defaultCylinder.chart.hasSingular && !SyntheticTexture.defaultPlate.chart.hasSingular)
+        #expect(SyntheticTexture.defaultCylinder.chart.singularDepth == nil && SyntheticTexture.defaultPlate.chart.singularDepth == nil)
     }
 
     // MARK: Slopes

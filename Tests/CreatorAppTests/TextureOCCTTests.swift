@@ -200,6 +200,15 @@ struct TextureOCCTTests {
         #expect(figure > 1.25, "\(line)")
     }
 
+    @Test(arguments: [(-0.4, false), (-2.0, true)])
+    func aThinRodWarnsOfTheFadeOnlyWhereTheDepthReachesIt(_ depth: Double, _ warns: Bool) async throws {
+        let rig = try await rig(TextureSolids.rod, tolerance: 0.02, face: { $0.kind == .cylinder },
+                                ["knurl": .integer(0), "size": .number(1), "depth": .number(depth)])
+        let report = try await evaluate(rig.builder, rig.texture.id)
+        #expect(report.results[rig.texture.id]?.state.isSuccess == true, "\(String(describing: report.results[rig.texture.id]?.state))")
+        #expect(warnings(report, rig.texture.id).contains(TextureWording.singular) == warns, "\(warnings(report, rig.texture.id))")
+    }
+
     @Test func aConesApexFadesTheTextureOut() async throws {
         let rig = try await rig(TextureSolids.cone, tolerance: 0.02, face: { $0.kind == .cone }, ["knurl": .integer(0), "size": .number(1)])
         let report = try await evaluate(rig.builder, rig.texture.id, rig.implicit.id)

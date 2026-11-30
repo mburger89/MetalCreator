@@ -40,15 +40,16 @@ public final class TextureChart: Hashable, Sendable {
     public let maskSlope: Double
     public let boundarySlope: Double
     public let coordinateSlope: Double
-    /// True when some stored sample with band · onFace above 0 has a singular factor below 1: the texture fades out there (T13, R12).
-    public let hasSingular: Bool
+    /// The least distance from the face of a stored sample with band · onFace above 0 and a singular factor below 1, or nil when there is
+    /// none: the texture fades out that deep (T13, R12), so a fade shows only where the depth reaches it.
+    public let singularDepth: Double?
     /// `FaceParametrization.largestStretch` (R5).
     public let largestStretch: Double
 
     public init(spacing: Double, wantedSpacing: Double, bandDepth: Double, first: DistanceBlocks, firstSine: DistanceBlocks?,
                 second: DistanceBlocks, secondSine: DistanceBlocks?, mask: DistanceBlocks, boundary: DistanceBlocks, rimShrink: Double,
                 turns: (first: Double?, second: Double?), slopes: (mask: Double, boundary: Double, coordinate: Double),
-                hasSingular: Bool, largestStretch: Double) {
+                singularDepth: Double?, largestStretch: Double) {
         self.spacing = spacing
         self.wantedSpacing = wantedSpacing
         self.bandDepth = bandDepth
@@ -64,12 +65,13 @@ public final class TextureChart: Hashable, Sendable {
         maskSlope = slopes.mask
         boundarySlope = slopes.boundary
         coordinateSlope = slopes.coordinate
-        self.hasSingular = hasSingular
+        self.singularDepth = singularDepth
         self.largestStretch = largestStretch
     }
 
-    /// True when the sample cap made the spacing coarser than asked.
-    public var isCoarsened: Bool { spacing > wantedSpacing * 1.001 }
+    /// True when the sample cap made the spacing coarser than the spacing a chart is baked at (a tolerance finer than the finest spacing
+    /// asks for more than the chart ever gives, so reaching the cap from there is no loss).
+    public var isCoarsened: Bool { spacing > max(wantedSpacing, TextureChart.finestSpacing) * 1.001 }
 
     /// Millimetres per radian of a periodic coordinate (its turn over 2π).
     public var radii: (first: Double?, second: Double?) {

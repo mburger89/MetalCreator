@@ -30,6 +30,14 @@ enum TextureSolids {
         return revolve
     }
 
+    /// A rod of radius 3 and length 10 along Z: a 6 mm circle extruded symmetrically.
+    static func rod(_ builder: inout GraphBuilder) -> Node {
+        let circle = builder.add(CircleNode.self, ["diameter": .number(6)])
+        let extrude = builder.add(ExtrudeNode.self, ["distance": .number(10), "mode": .integer(1)])
+        builder.wire(circle, "profile", to: extrude, "profile")
+        return extrude
+    }
+
     /// A torus of major radius 10 and minor radius 3 about Z: a 6 mm circle on a plane through (10, 0, 0), revolved.
     static func torus(_ builder: inout GraphBuilder) -> Node {
         let plane = Plane(origin: Vector3(10, 0, 0), normal: -.unitY, xAxis: .unitX)
