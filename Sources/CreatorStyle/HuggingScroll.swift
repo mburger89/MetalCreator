@@ -7,7 +7,9 @@ import MetalUI
 /// ineligible for MetalUI's retained replay by design (ruling VF-H), and a height estimate (what `InspectorPanel` used) is a
 /// guess. MetalUI's recommendation (gap DH-b) is this layout: measure the scroll view at the proposal's width and no height,
 /// where it reports its content's height, and answer the smaller of that and the proposed height. It builds once, hugs a
-/// short page, scrolls a tall one and refuses no graft.
+/// short page, scrolls a tall one and refuses no graft. MetalUI #471 (DH-b, SA-V) now caps
+/// `ScrollView { page }.frame(maxHeight: H).fixedSize(horizontal: false, vertical: true)` at H as SwiftUI does, but that
+/// spelling needs H known up front and this layout takes the offered height itself, so it stays.
 public struct HuggingScroll<Page: ElementGroup>: Component {
     let page: Page
 
