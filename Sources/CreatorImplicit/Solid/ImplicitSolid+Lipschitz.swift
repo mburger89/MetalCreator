@@ -53,4 +53,15 @@ extension ImplicitSolid {
             return max(0, body.exactReach - layers.reduce(0) { $0 + $1.depth.magnitude })
         }
     }
+
+    /// What a brick plan prunes with: a cell whose centre has `(|f| − slack) ÷ slope` above half its diagonal holds no surface. Everything
+    /// but a texture has slack 0 and its own slope (`lipschitz`). A texture's value is its body's less terms that together cut at most the
+    /// sum of the layers' depths (`TextureLayer`, R3), so a surface point `q` has `|body(q)| ≤ D`, and a cell centre `c` at most `h` from it
+    /// has `|f(c)| ≤ body.lipschitz · h + 2D`: the body's slope and `2D` of slack bound it far tighter than the texture's own slope
+    /// (`lipschitz`, R8), which counts the pattern's steepness, though the surface can't leave the body's band. The depth is padded by
+    /// 5% for the Float rounding of the baked mask.
+    var pruningBound: (slope: Double, slack: Double) {
+        guard case .texture(let body, let layers) = self else { return (lipschitz, 0) }
+        return (body.lipschitz, 2.1 * layers.reduce(0) { $0 + $1.depth.magnitude })
+    }
 }
