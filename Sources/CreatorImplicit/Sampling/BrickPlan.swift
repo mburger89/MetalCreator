@@ -3,7 +3,8 @@ import CreatorGeometry
 /// The sparse octree over an implicit solid (implicit spec §4.2): which 8 × 8 × 8 bricks of voxels the surface can pass through.
 ///
 /// The root is a cube of bricks that covers the solid's bounds padded by one voxel. Each cell evaluates the solid at its centre; when
-/// |f| ÷ lipschitz is more than half the cell's diagonal the surface can't be inside (the value can't change that fast) and the cell
+/// |f| ÷ lipschitz is more than half the cell's diagonal the surface can't be inside (the value can't change that fast; a texture
+/// uses its body's slope and slack, `ImplicitSolid.pruningBound`) and the cell
 /// is pruned. Cells that don't touch the bounds are pruned without evaluating. What survives down to a single brick is a brick to
 /// mesh. Memory and time follow the surface area, not the volume.
 public struct BrickPlan: Sendable {
@@ -38,7 +39,7 @@ public struct BrickPlan: Sendable {
         var cellBricks = 1
         while cellBricks < longest { cellBricks *= 2 }
         let brickLength = resolution * Double(size)
-        let lipschitz = solid.lipschitz
+        let bound = solid.pruningBound
         let reachable = BoundingBox(min: box.min - Vector3(resolution, resolution, resolution),
                                     max: box.max + Vector3(resolution, resolution, resolution))
 
@@ -56,7 +57,7 @@ public struct BrickPlan: Sendable {
             }
             evaluated += touching.count
             let undecided = try await undecidedCells(touching, origin: origin, cellLength: length, brickLength: brickLength,
-                                                     lipschitz: lipschitz, using: evaluator)
+                                                     bound: bound, using: evaluator)
             if cellBricks == 1 {
                 survivors += undecided
                 break
@@ -92,7 +93,8 @@ public struct BrickPlan: Sendable {
 
     /// The cells whose centre value can't rule the surface out: |f| ÷ lipschitz is not more than half the cell's diagonal.
     private static func undecidedCells(_ cells: [SIMD3<Int32>], origin: Vector3, cellLength length: Double, brickLength: Double,
-                                       lipschitz: Double, using evaluator: any ImplicitBatchEvaluator) async throws -> [SIMD3<Int32>] {
+                                       bound: (slope: Double, slack: Double),
+                                       using evaluator: any ImplicitBatchEvaluator) async throws -> [SIMD3<Int32>] {
         var undecided: [SIMD3<Int32>] = []
         let halfDiagonal = length * 3.0.squareRoot() / 2
         for start in stride(from: 0, to: cells.count, by: batch) {
@@ -103,7 +105,7 @@ public struct BrickPlan: Sendable {
                 return SIMD3(Float(centre.x), Float(centre.y), Float(centre.z))
             }
             let values = try await evaluator.evaluate(centres)
-            for (cell, value) in zip(slice, values) where !(Double(abs(value)) / lipschitz > halfDiagonal) {
+            for (cell, value) in zip(slice, values) where !((Double(abs(value)) - bound.slack) / bound.slope > halfDiagonal) {
                 undecided.append(cell)
             }
         }

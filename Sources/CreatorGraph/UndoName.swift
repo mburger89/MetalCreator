@@ -109,6 +109,8 @@ public enum UndoName {
     public static let clearLoftFace = "Clear Loft Face"
     public static let pickTrimRegions = "Pick Trim Regions"
     public static let clearTrimRegions = "Clear Trim Regions"
+    public static let pickTextureFaces = "Pick Texture Faces"
+    public static let clearTextureFaces = "Clear Texture Faces"
     public static let editSketch = "Edit Sketch"
     public static let editDrawing = "Edit Drawing"
     /// A drawing editor step: its fixed name (`DrawingStepName`, "Add Sheet"), or "Edit Drawing" when it has none.

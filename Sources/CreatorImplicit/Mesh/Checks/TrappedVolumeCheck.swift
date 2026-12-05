@@ -23,7 +23,7 @@ public enum TrappedVolumeCheck {
     public static func run(_ mesh: TriangleMesh) throws -> Result {
         guard let bounds = mesh.bounds, mesh.triangleCount > 0 else { return Result(voidCount: 0, triangles: []) }
         let positions = (0..<mesh.vertexCount).map { mesh.point($0) }
-        let distances = try SignedDistanceMesh(positions: positions, indices: mesh.triangles)
+        let distances = try SignedDistanceMesh(positions: positions, indices: mesh.triangles, allowsPinchedEdges: true)
         let (grid, found) = try findVoids(in: distances, bounds: bounds)
         return try result(of: mesh, grid: grid, found: found)
     }
@@ -34,7 +34,7 @@ public enum TrappedVolumeCheck {
     public static func runConcurrently(_ mesh: TriangleMesh) async throws -> Result {
         guard let bounds = mesh.bounds, mesh.triangleCount > 0 else { return Result(voidCount: 0, triangles: []) }
         let positions = (0..<mesh.vertexCount).map { mesh.point($0) }
-        let distances = try SignedDistanceMesh(positions: positions, indices: mesh.triangles)
+        let distances = try SignedDistanceMesh(positions: positions, indices: mesh.triangles, allowsPinchedEdges: true)
         var grid = OccupancyGrid(bounds: bounds)
         try await grid.fill(awaiting: { points in
             try await ParallelMap.map(points) { chunk in chunk.map { distances.unsignedDistance(at: $0) } }

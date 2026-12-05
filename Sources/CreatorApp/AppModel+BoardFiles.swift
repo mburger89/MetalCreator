@@ -32,6 +32,7 @@ extension AppModel {
             case .pickEdgesInView, .pickFacesInView, .pickLoftStartFace, .pickLoftEndFace, .clearLoftStartFace, .clearLoftEndFace,
                  .editSketch, .editGroup, .makeUnique, .ungroup, .editControlPoints,
                  .pickTrimRegions, .clearTrimRegions, .pickTargetEdgesInView, .pickOtherEdgesInView,
+                 .pickTextureFaces, .clearTextureFaces,
                  .chooseImage, .linkImage, .relinkImage, .embedImage,
                  .chooseMeshFile, .relinkMeshFile, .embedMeshFile, .chooseModelFile, .relinkModelFile, .embedModelFile: break
             }

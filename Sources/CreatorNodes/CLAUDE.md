@@ -34,9 +34,9 @@ G2 fillets (curvature-continuous blends: spec `docs/superpowers/specs/2026-11-01
 Loft end conditions (G-d: a Loft that grows out of a part's face tangent or curvature continuous; spec `docs/superpowers/specs/2026-11-02-loft-end-conditions-design.md`, plan `docs/superpowers/plans/2026-11-02-loft-end-conditions.md`) code is done; its human checks (group LE) are pending and its benchmark row `loft-ends-1` is in `docs/verification/performance.md` (a box's top face to a 12 mm square at G2: about 295 ms from edit to preview, on a loaded Mac, saturated).
 Convert Units (`ConvertUnitsNode`, `Sources/CreatorNodes/Values`: a plain number between lengths mm, cm, m, in, ft or angles deg, rad, by exact factors; its `value` has no unit, so the document's display units never touch it; the inspector shows only the active quantity's two controls through `inspector(for:)`) code is done; its human checks (group CU) are pending.
 
-- `CreatorNodes`: the 115 built-in node definitions (`BuiltInNodes.registry`: the slice's 26, Plane from Face and Sketch,
-the fourteen `Fields` nodes below, the fourteen `Implicit` nodes and the six Mesh nodes (`Implicit/`, categories `NodeCategory.implicit` and
-`.mesh`: Sphere, Box, Cylinder, Union, Subtract, Intersect, Shell, Offset, To Implicit, Isosurface, Drain Holes, TPMS, Strut Lattice, Voronoi Lattice
+- `CreatorNodes`: the 117 built-in node definitions (`BuiltInNodes.registry`: the slice's 26, Plane from Face and Sketch,
+the fourteen `Fields` nodes below, the fifteen `Implicit` nodes (Texture, `Implicit/Texture/`, 7d-1, after Offset) and the six Mesh nodes (`Implicit/`, categories `NodeCategory.implicit` and
+`.mesh`: Sphere, Box, Cylinder, Union, Subtract, Intersect, Shell, Offset, Texture, To Implicit, Isosurface, Drain Holes, TPMS, Strut Lattice, Voronoi Lattice
 (`Implicit/Lattices/`: they share `LatticeSetup` and `LatticeFill`, which joins the skin and the lattice by a smooth union of the `blend` input, 0 on a graph saved before 7c-3f; the built-in Voronoi seeds are `VoronoiSeedSource`, drawn with
 `SeededRandom.Purpose.voronoi`); Mesh, Decimate, Check Thin Walls, Check Trapped Volumes, Mesh to Solid, Import Mesh in `Implicit/MeshTools`), the seventeen
   `Patterns` nodes below, and the eight Lists & Trees nodes in `Lists/`: Flatten, Graft, Partition, Tree Statistics, List Item, Branch by Path, Merge and Path
@@ -160,3 +160,4 @@ the fourteen `Fields` nodes below, the fourteen `Implicit` nodes and the six Mes
     (`AppModel.scatterOnFace`, `FaceLayout`) inserts one wired to the part.
   Driving dimensions: the Sketch node's `sketchTrace` (the `SketchTrace` of its evaluated profile, evaluation output only) and
   `SketchNode.projectedEntity` (the projected entity a reference resolves to).
+  The Texture node (`Implicit/Texture/`, 7d-1; `typeVersion` 1): a `body` from To Implicit, the faces picked into `NodeSetting.textureFaces` (R14), `pattern` (Knurl only until 7d-2, R1), `knurl` (Straight, Diagonal, Diamond), `size`, `angle`, `depth` (negative cuts) and `margin`, and an `implicit` output; out-of-range numbers are refused in words, not clamped. It reads one chart per face through `TextureChartCache.current`, closes the pattern round a periodic face (`TextureClosure`; its note is a "Wrap" fact) and warns of stretch, a singular fade and a reach shorter than the depth (`TextureWording` holds every sentence). The finest-detail warning (T12) is raised by `MeshNode.mesh`, so Texture to Output warns too. The built-in node count is 117.

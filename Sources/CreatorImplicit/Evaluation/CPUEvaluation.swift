@@ -63,6 +63,8 @@ final class CPUEvaluation {
             return struts(lattice, at: p)
         case .voronoi(let lattice):
             return voronoi(lattice, at: p)
+        case .texture(let body, let layers):
+            return texture(body, layers, at: p)
         }
     }
 

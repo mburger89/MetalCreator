@@ -1,7 +1,7 @@
 # Roadmap
 
 This page gathers the sub-projects in one place. Each sub-project has its own spec in `docs/superpowers/specs/`, which is binding,
-and its own plans in `docs/superpowers/plans/`. The order below is the build order. Status is as of 2026-11-28; "done" means the code is merged, and human checks are pending for most rows (`docs/verification/human-checks.md`).
+and its own plans in `docs/superpowers/plans/`. The order below is the build order. Status is as of 2026-11-29; "done" means the code is merged, and human checks are pending for most rows (`docs/verification/human-checks.md`).
 
 | # | Sub-project | Spec | Status |
 |---|---|---|---|
@@ -12,7 +12,7 @@ and its own plans in `docs/superpowers/plans/`. The order below is the build ord
 | 7a | Data trees and feature patterns | `2026-10-10-patterns-trees-design.md` | done |
 | 7b | Fields | `2026-10-12-fields-design.md` | done |
 | 7c | Implicit geometry and lattices | `2026-10-13-implicit-lattices-design.md` | done: 7c-core, 7c-1g (GPU meshing on Metal), 7c-2 (TPMS, strut and Voronoi lattices), 7c-3 (mesh tools) and 7c-3f (blended skin join, robust trapped-void and thin-wall checks, erratum D18; acceptance met: 0 voids, 0 thin walls) and 7c-4 (Cylindrical, Spherical and Face mappings, Errata D20) are merged; human checks IL-10 and IM-14 to IM-18 pending |
-| 7d | Surface textures (knurl, hex, voronoi, embossed skins by displacement) | not written | not designed or built |
+| 7d | Surface textures (knurl, hex, voronoi, embossed skins by displacement) | `2026-11-29-surface-textures-design.md` | in progress: 7d-1 (the Texture node, Knurl pattern, face picking, chart, GPU and export; Errata 7d-1) is done, its human checks (group TX) pending; 7d-2 (Hex, Voronoi, Image and Field patterns, texture-2) is next |
 | XP | Cross-platform: Linux and Windows on MetalUI's SDL backend | `2026-10-13-cross-platform-design.md` | done: xp-1 (everything but the viewport and OCCT), xp-2 (OCCT on Linux and Windows; tarball, AppImage, zip), xp-3 (the 3D viewport on SDL GPU, Metal kept on macOS) and xp-c (implicit evaluation and meshing on SDL GPU) are merged; CI builds and tests Linux (x86_64, aarch64) and Windows; human checks XP-20 to XP-30 pending |
 | 8 | Variants and versions UI | not written (graph parameters are already designed for it, slice spec §4.1) | not designed or built |
 | — | Section analysis and Measure (section plane, distances between picks with measurements kept in the file, continuity readout) | `2026-10-30-section-measure-design.md` | done (PR #1; mesh Measure in PR #28); human checks pending |

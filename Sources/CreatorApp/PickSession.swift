@@ -29,6 +29,10 @@ public struct PickSession {
     public var pickedPieces: [Int]
     /// The sheet's pieces as lists of faces (`TrimRegions.pieces(of:)`), for a region pick.
     public var pieces: [[FaceID]]
+    /// The Texture node whose faces are being picked (`solid` is the solid its body was baked from), or `nil`.
+    public var texture: NodeID?
+    /// The faces a texture pick has chosen, in the order they were picked.
+    public var pickedFaces: [FaceID]
 
     /// The Loft end a face pick sets: the loft's `startFace` or `endFace`.
     public struct LoftEndTarget: Equatable {
@@ -48,6 +52,7 @@ public struct PickSession {
         case loftStartFace
         case loftEndFace
         case trimRegions
+        case textureFaces
 
         /// The banner's sentence; `picked` is the number of edges chosen so far.
         public func text(picked: Int) -> String {
@@ -57,6 +62,7 @@ public struct PickSession {
             case .loftStartFace: "Click a flat face of the part for the loft's start"
             case .loftEndFace: "Click a flat face of the part for the loft's end"
             case .trimRegions: "Click the regions to keep · \(picked) picked"
+            case .textureFaces: "Click the faces to texture · \(picked) picked"
             }
         }
     }
@@ -64,16 +70,18 @@ public struct PickSession {
     /// What this pick asks the person to click.
     public var prompt: Prompt {
         if trimRegions != nil { return .trimRegions }
+        if texture != nil { return .textureFaces }
         if let loftEnd { return loftEnd.isStart ? .loftStartFace : .loftEndFace }
         return lattice != nil ? .latticeFace : .edges
     }
 
     /// Whether this picks one face for a node (a lattice's, a loft's end or a trim's regions) rather than edges.
-    public var picksFace: Bool { lattice != nil || loftEnd != nil || trimRegions != nil }
+    public var picksFace: Bool { lattice != nil || loftEnd != nil || trimRegions != nil || texture != nil }
 
     public init(solid: Solid, source: Endpoint, rule: NodeID?, consumer: Endpoint?, picked: [EdgeID], level: [NodeID] = [],
                 lattice: NodeID? = nil, loftEnd: LoftEndTarget? = nil, trimRegions: NodeID? = nil,
-                pickedPieces: [Int] = [], pieces: [[FaceID]] = []) {
+                pickedPieces: [Int] = [], pieces: [[FaceID]] = [], texture: NodeID? = nil,
+                pickedFaces: [FaceID] = []) {
         self.solid = solid
         self.source = source
         self.rule = rule
@@ -85,11 +93,22 @@ public struct PickSession {
         self.trimRegions = trimRegions
         self.pickedPieces = pickedPieces
         self.pieces = pieces
+        self.texture = texture
+        self.pickedFaces = pickedFaces
     }
 
     /// The faces of the kept pieces, which a region pick draws selected.
     public var selectedFaces: Set<FaceID> {
-        Set(pickedPieces.filter { pieces.indices.contains($0) }.flatMap { pieces[$0] })
+        Set(pickedPieces.filter { pieces.indices.contains($0) }.flatMap { pieces[$0] }).union(pickedFaces)
+    }
+
+    /// Adds `face` to a texture's faces, or removes it when it is picked (R13).
+    public mutating func toggleFace(_ face: FaceID) {
+        if let index = pickedFaces.firstIndex(of: face) {
+            pickedFaces.remove(at: index)
+        } else {
+            pickedFaces.append(face)
+        }
     }
 
     /// Adds the piece holding `face` to the kept ones, or removes it when it is kept (R4: a click toggles the whole piece).

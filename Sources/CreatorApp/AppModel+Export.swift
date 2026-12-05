@@ -176,10 +176,10 @@ extension AppModel {
         return collected.warnings
     }
 
-    /// Evaluates the graph to the Output nodes for a streamed export on an evaluator of its own (the document's keeps its preview
-    /// results). A Mesh node hands over a `MeshStream`, not a mesh (`MeshQuality.streamedExport`).
+    /// Evaluates the graph to the Output nodes for a streamed export on an evaluator of its own (a copy of the document's, with its results, so the
+    /// document's keeps its preview ones). A Mesh node hands over a `MeshStream`, not a mesh (`MeshQuality.streamedExport`).
     private func evaluateForExport() async throws -> Collected {
-        let evaluator = Evaluator(registry: document.registry, kernel: kernel, implicitEngine: implicitEngine)
+        let evaluator = await document.exportEvaluator()
         let outputs = outputNodes
         let report = try await evaluator.evaluate(document.graph, definitions: document.definitions, demand: Set(outputs),
                                                   images: document.imageResolver, meshQuality: .streamedExport)

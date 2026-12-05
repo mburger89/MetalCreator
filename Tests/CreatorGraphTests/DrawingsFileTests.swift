@@ -26,7 +26,7 @@ struct DrawingsFileTests {
     }
 
     @Test func theFormatIs21() {
-        #expect(GraphFile.currentFormatVersion == 21)
+        #expect(GraphFile.currentFormatVersion == 22)
     }
 
     @Test func aDocumentWithoutDrawingsHasNoKey() throws {
@@ -42,7 +42,7 @@ struct DrawingsFileTests {
         let back = try reopened(file)
         #expect(back == file)
         #expect(back.graph.drawings.sheets.map(\.name) == ["Plate", "Cover"])
-        #expect(back.formatVersion == 21)
+        #expect(back.formatVersion == 22)
     }
 
     @Test func aFormat16FileOpens() throws {
@@ -50,7 +50,7 @@ struct DrawingsFileTests {
         let file = try GraphFileIO.decode(Data(text.utf8), registry: testRegistry)
         #expect(file.formatVersion == 16)
         #expect(file.graph.drawings.isEmpty)
-        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 21)
+        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 22)
     }
 
     @Test func aFormat17FileOpensAndIsWrittenAs21() throws {
@@ -61,7 +61,7 @@ struct DrawingsFileTests {
         let file = try GraphFileIO.decode(Data(text.utf8), registry: testRegistry)
         #expect(file.formatVersion == 17)
         #expect(file.graph.drawings.settings.generalTolerance == .iso2768(.m, .K))
-        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 21)
+        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 22)
     }
 
     @Test func aFormat18FileOpensAndIsWrittenAs21() throws {
@@ -71,7 +71,7 @@ struct DrawingsFileTests {
         """#
         let file = try GraphFileIO.decode(Data(text.utf8), registry: testRegistry)
         #expect(file.formatVersion == 18)
-        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 21)
+        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 22)
     }
 
     /// A format-18 file with two views (the second aligned to the first) and a horizontal dimension on the first, as the DR-2 build
@@ -107,7 +107,7 @@ struct DrawingsFileTests {
         #expect(dimension.anchors.count == 2 && dimension.placement.offset == 8)
         #expect(sheet.annotations.first?.view == sheet.views[0].id)
         let written = try reopened(GraphFile(graph: file.graph))
-        #expect(written.formatVersion == 21)
+        #expect(written.formatVersion == 22)
         #expect(written.graph.drawings == file.graph.drawings)
     }
 
@@ -136,11 +136,11 @@ struct DrawingsFileTests {
         """#
         let file = try GraphFileIO.decode(Data(text.utf8), registry: testRegistry)
         #expect(file.formatVersion == 20)
-        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 21)
+        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 22)
     }
 
     @Test func aNewerFileIsRefused() throws {
-        let text = #"{"formatVersion": 22, "graph": {"nodes": [], "links": [], "parameters": []}}"#
+        let text = #"{"formatVersion": 23, "graph": {"nodes": [], "links": [], "parameters": []}}"#
         #expect(throws: (any Error).self) { try GraphFileIO.decode(Data(text.utf8), registry: testRegistry) }
     }
 
@@ -173,7 +173,7 @@ struct DrawingsFileTests {
         """#
         let file = try GraphFileIO.decode(Data(text.utf8), registry: testRegistry)
         #expect(file.formatVersion == 19)
-        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 21)
+        #expect(try reopened(GraphFile(graph: file.graph)).formatVersion == 22)
     }
 
     @Test func symbolsRoundTrip() throws {
@@ -319,7 +319,7 @@ struct DR5FileTests {
         let file = GraphFile(graph: Graph(drawings: document))
         let back = try reopened(file)
         #expect(back == file)
-        #expect(back.formatVersion == 21)
+        #expect(back.formatVersion == 22)
         #expect(back.graph.drawings == document)
     }
 

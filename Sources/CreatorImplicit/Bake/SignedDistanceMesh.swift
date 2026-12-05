@@ -3,8 +3,8 @@ import CreatorGeometry
 
 /// Why a mesh can't give inside and outside.
 public enum MeshDistanceError: Error, Equatable, Sendable {
-    /// The mesh has an edge with one face, three or more, or two faces that run the same way (To Implicit's message is
-    /// `userMessage`).
+    /// The mesh has an edge with one face, three or more (two each way too, with `allowsPinchedEdges`: a pinched edge is closed
+    /// only for the winding number), or two faces that run the same way (To Implicit's message is `userMessage`).
     case notClosed
 
     public var userMessage: String { "This solid isn't closed, so inside and outside are undefined." }
@@ -41,10 +41,15 @@ public struct SignedDistanceMesh: Sendable {
     ///   - positions: vertex positions in millimetres.
     ///   - indices: three per triangle.
     ///   - weldTolerance: vertices closer than this (per axis, after rounding to a grid of it) are merged.
+    ///   - allowsPinchedEdges: also accept an edge with four or more faces, as many each way (welding pinches a surface where two
+    ///     vertices a float's last digit apart merge). That surface is closed for the winding number (`robustSignedDistance`, `isInside`),
+    ///     but the pseudonormal sign of `signedDistance(at:)` is zero or tied at such an edge, so only a caller that asks for the winding
+    ///     number (Check Trapped Volumes) sets it.
     /// - Throws: `MeshDistanceError.notClosed`.
-    public init(positions: [Vector3], indices: [UInt32], weldTolerance: Double = 1e-6) throws(MeshDistanceError) {
+    public init(positions: [Vector3], indices: [UInt32], weldTolerance: Double = 1e-6,
+                allowsPinchedEdges: Bool = false) throws(MeshDistanceError) {
         let (welded, kept, joined) = Self.weld(positions, indices, tolerance: weldTolerance)
-        guard !kept.isEmpty, Self.isClosed(joined) else { throw .notClosed }
+        guard !kept.isEmpty, Self.isClosed(joined, allowsPinchedEdges: allowsPinchedEdges) else { throw .notClosed }
         let normals = Self.normals(vertices: welded, triangles: kept)
         self.vertices = welded
         self.triangles = kept
@@ -106,8 +111,9 @@ public struct SignedDistanceMesh: Sendable {
         return (welded, kept, joined)
     }
 
-    /// Whether every edge is shared by two faces that run along it in opposite directions.
-    private static func isClosed(_ triangles: [SIMD3<Int32>]) -> Bool {
+    /// Whether every edge is shared by two faces that run along it in opposite directions (with `allowsPinchedEdges`, by any even number
+    /// of faces, as many each way).
+    private static func isClosed(_ triangles: [SIMD3<Int32>], allowsPinchedEdges: Bool) -> Bool {
         var faces: [EdgeKey: (count: Int, forward: Int)] = [:]
         for triangle in triangles {
             for side in 0..<3 {
@@ -118,7 +124,9 @@ public struct SignedDistanceMesh: Sendable {
                 faces[EdgeKey(from, to)] = entry
             }
         }
-        return faces.values.allSatisfy { $0.count == 2 && $0.forward == 1 }
+        return faces.values.allSatisfy {
+            allowsPinchedEdges ? $0.count % 2 == 0 && 2 * $0.forward == $0.count : $0.count == 2 && $0.forward == 1
+        }
     }
 
     /// The face normals, the angle-weighted vertex normals, and each triangle's three edge normals.

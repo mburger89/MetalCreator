@@ -55,12 +55,95 @@ struct FaceChartAnalysis {
         return FaceChartAnalysis(singularVertices: singular, slopes: slopes)
     }
 
+    /// The eight corners of one cell, by corner number (bit 0 is x, bit 1 is y, bit 2 is z).
+    typealias Corners = SIMD8<Float>
+
+    /// One coordinate's samples at the eight corners of a cell.
+    enum CellSamples {
+        case linear(Corners)
+        case angle(cosine: Corners, sine: Corners, radius: Double)
+
+        var isAngle: Bool { if case .angle = self { true } else { false } }
+
+        /// The length of a radian in millimetres for an angle, else 1.
+        var radius: Double { if case .angle(_, _, let radius) = self { radius } else { 1 } }
+
+        /// True when every corner is a number.
+        var isFinite: Bool {
+            switch self {
+            case .linear(let values): FaceChartAnalysis.allFinite(values)
+            case .angle(let cosine, let sine, _): FaceChartAnalysis.allFinite(cosine) && FaceChartAnalysis.allFinite(sine)
+            }
+        }
+
+        /// The size of the gradient at a corner: millimetres per millimetre, or radians per millimetre for an angle.
+        func size(at corner: Int, step: Float) -> Float {
+            switch self {
+            case .linear(let values):
+                let g = FaceChartAnalysis.gradient(values, corner, step)
+                return (g.0 * g.0 + g.1 * g.1 + g.2 * g.2).squareRoot()
+            case .angle(let cosine, let sine, _):
+                let (gc, gs) = (FaceChartAnalysis.gradient(cosine, corner, step), FaceChartAnalysis.gradient(sine, corner, step))
+                let (c0, s0) = (cosine[corner], sine[corner])
+                let across = (c0 * gs.0 - s0 * gc.0, c0 * gs.1 - s0 * gc.1, c0 * gs.2 - s0 * gc.2)
+                return (across.0 * across.0 + across.1 * across.1 + across.2 * across.2).squareRoot() / max(c0 * c0 + s0 * s0, 1e-6)
+            }
+        }
+
+        /// The largest angle in the cell from its first corner's, in radians; infinite if a sample is not a number; 0 for a plain
+        /// coordinate.
+        var spread: Float {
+            guard case .angle(let cosine, let sine, _) = self else { return 0 }
+            let reference = atan2(sine[0], cosine[0])
+            var widest: Float = 0
+            for corner in 1..<8 {
+                var gap = abs(atan2(sine[corner], cosine[corner]) - reference)
+                if gap > Float.pi { gap = 2 * Float.pi - gap }
+                widest = max(widest, gap)
+            }
+            return widest.isNaN ? .infinity : widest
+        }
+    }
+
     /// What one cell does to the map: how far it stretches and how fast each coordinate changes at its worst corner.
-    private struct Measure {
+    struct Measure {
         var stretch = 0.0
         var first = 0.0
         var second = 0.0
         var depth = 0.0
+    }
+
+    static func allFinite(_ values: Corners) -> Bool {
+        for corner in 0..<8 where !values[corner].isFinite { return false }
+        return true
+    }
+
+    /// The gradient of plain samples at a corner: the sample differences along the three edges of the cell that meet there.
+    static func gradient(_ values: Corners, _ corner: Int, _ step: Float) -> (Float, Float, Float) {
+        ((values[corner | 1] - values[corner & ~1]) / step,
+         (values[corner | 2] - values[corner & ~2]) / step,
+         (values[corner | 4] - values[corner & ~4]) / step)
+    }
+
+    /// The cell's stretch and slopes, or `nil` when it has a sample that is not a number or an angle spread too wide to interpolate.
+    /// `depth` is left out (zero) for a map of two coordinates alone, as a texture chart's.
+    static func measure(first: CellSamples, second: CellSamples, depth: CellSamples?, step: Float) -> Measure? {
+        guard first.isFinite, second.isFinite, depth?.isFinite ?? true else { return nil }
+        let widest = max(first.spread, second.spread)
+        guard widest * 2 < Float(widestSpread) else { return nil }
+        let factor = 1 / Double(cos(widest))
+        var measure = Measure()
+        for corner in 0..<8 {
+            let slopes = (first: Double(first.size(at: corner, step: step)) * (first.isAngle ? factor : 1),
+                          second: Double(second.size(at: corner, step: step)) * (second.isAngle ? factor : 1),
+                          depth: depth.map { Double($0.size(at: corner, step: step)) } ?? 0)
+            let scaled = (slopes.first * first.radius, slopes.second * second.radius, slopes.depth)
+            measure.stretch = max(measure.stretch, (scaled.0 * scaled.0 + scaled.1 * scaled.1 + scaled.2 * scaled.2).squareRoot())
+            measure.first = max(measure.first, slopes.first)
+            measure.second = max(measure.second, slopes.second)
+            measure.depth = max(measure.depth, slopes.depth)
+        }
+        return measure
     }
 
     /// Reads the samples of a grid by cell and corner.
@@ -83,74 +166,22 @@ struct FaceChartAnalysis {
             ((cell.k + (corner >> 2)) * counts[1] + cell.j + ((corner >> 1) & 1)) * counts[0] + cell.i + (corner & 1)
         }
 
-        private func index(_ i: Int, _ j: Int, _ k: Int) -> Int { (k * counts[1] + j) * counts[0] + i }
-
-        /// The gradient of plain samples at a corner: the sample differences along the three edges of the cell that meet there.
-        private func gradient(_ values: [Float], _ cell: Cell, _ corner: Int) -> (Float, Float, Float) {
-            let (a, b, c) = (corner & 1, (corner >> 1) & 1, corner >> 2)
-            let (i, j, k) = (cell.i, cell.j, cell.k)
-            return ((values[index(i + 1, j + b, k + c)] - values[index(i, j + b, k + c)]) / step,
-                    (values[index(i + a, j + 1, k + c)] - values[index(i + a, j, k + c)]) / step,
-                    (values[index(i + a, j + b, k + 1)] - values[index(i + a, j + b, k)]) / step)
+        private func gather(_ values: [Float], _ cell: Cell) -> Corners {
+            var corners = Corners()
+            for corner in 0..<8 { corners[corner] = values[index(cell, corner)] }
+            return corners
         }
 
-        /// The size of the gradient of a coordinate at a corner: millimetres per millimetre, or radians per millimetre for an angle.
-        private func size(_ samples: Samples, _ cell: Cell, _ corner: Int) -> Float {
+        private func cellSamples(_ samples: Samples, _ cell: Cell) -> CellSamples {
             switch samples {
-            case .linear(let values):
-                let g = gradient(values, cell, corner)
-                return (g.0 * g.0 + g.1 * g.1 + g.2 * g.2).squareRoot()
-            case .angle(let cosine, let sine, _):
-                let (gc, gs) = (gradient(cosine, cell, corner), gradient(sine, cell, corner))
-                let at = index(cell, corner)
-                let (c0, s0) = (cosine[at], sine[at])
-                let across = (c0 * gs.0 - s0 * gc.0, c0 * gs.1 - s0 * gc.1, c0 * gs.2 - s0 * gc.2)
-                return (across.0 * across.0 + across.1 * across.1 + across.2 * across.2).squareRoot() / max(c0 * c0 + s0 * s0, 1e-6)
+            case .linear(let values): .linear(gather(values, cell))
+            case .angle(let cosine, let sine, let radius): .angle(cosine: gather(cosine, cell), sine: gather(sine, cell), radius: radius)
             }
         }
 
-        /// The largest angle in the cell from its first corner's, in radians; infinite if a sample is not a number.
-        private func spread(_ samples: Samples, _ cell: Cell) -> Float {
-            guard case .angle(let cosine, let sine, _) = samples else { return 0 }
-            let reference = atan2(sine[index(cell, 0)], cosine[index(cell, 0)])
-            var widest: Float = 0
-            for corner in 1..<8 {
-                let at = index(cell, corner)
-                var gap = abs(atan2(sine[at], cosine[at]) - reference)
-                if gap > Float.pi { gap = 2 * Float.pi - gap }
-                widest = max(widest, gap)
-            }
-            return widest.isNaN ? .infinity : widest
-        }
-
-        private func isFinite(_ samples: Samples, _ at: Int) -> Bool {
-            switch samples {
-            case .linear(let values): values[at].isFinite
-            case .angle(let cosine, let sine, _): cosine[at].isFinite && sine[at].isFinite
-            }
-        }
-
-        /// The cell's stretch and slopes, or `nil` when it has a sample that is not a number or an angle spread too wide to interpolate.
         func measure(_ cell: Cell) -> Measure? {
-            for corner in 0..<8 {
-                let at = index(cell, corner)
-                guard isFinite(first, at), isFinite(second, at), isFinite(depth, at) else { return nil }
-            }
-            let widest = max(spread(first, cell), spread(second, cell))
-            guard widest * 2 < Float(FaceChartAnalysis.widestSpread) else { return nil }
-            let factor = 1 / Double(cos(widest))
-            var measure = Measure()
-            for corner in 0..<8 {
-                let slopes = (first: Double(size(first, cell, corner)) * (first.isAngle ? factor : 1),
-                              second: Double(size(second, cell, corner)) * (second.isAngle ? factor : 1),
-                              depth: Double(size(depth, cell, corner)))
-                let scaled = (slopes.first * first.radius, slopes.second * second.radius, slopes.depth)
-                measure.stretch = max(measure.stretch, (scaled.0 * scaled.0 + scaled.1 * scaled.1 + scaled.2 * scaled.2).squareRoot())
-                measure.first = max(measure.first, slopes.first)
-                measure.second = max(measure.second, slopes.second)
-                measure.depth = max(measure.depth, slopes.depth)
-            }
-            return measure
+            FaceChartAnalysis.measure(first: cellSamples(first, cell), second: cellSamples(second, cell),
+                                      depth: cellSamples(depth, cell), step: step)
         }
     }
 

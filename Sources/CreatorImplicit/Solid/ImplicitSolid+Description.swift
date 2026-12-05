@@ -32,6 +32,9 @@ extension ImplicitSolid: CustomStringConvertible {
         case .isosurface(let grading, let level, let maxSlope, _):
             return "isosurface(\(grading.field.description), level \(level.millimetreText(locale: .messages)), "
                 + "max slope \(maxSlope.millimetreText(locale: .messages)))"
+        case .texture(let body, let layers):
+            let faces = layers.count == 1 ? "1 face" : "\(layers.count) faces"
+            return "texture(\(body.description), \(layers.first.map { Self.patternName($0.pattern) } ?? "no pattern"), \(faces))"
         case .tpms(let lattice):
             return "\(lattice.type.name.lowercased())(cell \(Self.text(lattice.cells.size)), \(lattice.form.name.lowercased()), "
                 + "t = \(Self.text(lattice.thickness))\(Self.stretchText(lattice.cells))\(Self.mappingText(lattice.mapping)))"
@@ -69,6 +72,15 @@ extension ImplicitSolid: CustomStringConvertible {
     /// A size in millimetres, with a true minus sign.
     static func mm(_ value: Double) -> String {
         "\(value.millimetreText(locale: .messages).replacing("-", with: "−")) mm"
+    }
+
+    /// "knurl diamond", "knurl diagonal" or "knurl straight".
+    static func patternName(_ pattern: TexturePattern) -> String {
+        switch pattern {
+        case .knurl(let knurl):
+            if knurl.families >= 2 { return "knurl diamond" }
+            return knurl.angle == 0 ? "knurl straight" : "knurl diagonal"
+        }
     }
 
     /// ", cylindrical" or ", spherical" for a mapped lattice, else nothing.

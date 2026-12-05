@@ -56,7 +56,8 @@ public struct AppRoot: Component {
             if let pick = model.pick {
                 HStack {
                     Spacer()
-                    PickBanner(model: model, picked: pick.trimRegions != nil ? pick.pickedPieces.count : pick.picked.count,
+                    PickBanner(model: model, picked: pick.trimRegions != nil ? pick.pickedPieces.count
+                                   : pick.texture != nil ? pick.pickedFaces.count : pick.picked.count,
                                prompt: pick.prompt).fixedSize()
                     Spacer()
                 }

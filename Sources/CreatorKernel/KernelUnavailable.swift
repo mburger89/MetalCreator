@@ -69,6 +69,10 @@ public actor KernelUnavailable: Kernel {
         try refuse()
     }
 
+    public func faceTextureSamples(of points: [Vector3], on face: FaceID, in solid: Solid) throws -> [FaceTextureSample] {
+        try refuse()
+    }
+
     public func section(_ solid: Solid, by plane: Plane, tolerance: Double) throws -> PlaneSection {
         try refuse()
     }

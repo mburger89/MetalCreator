@@ -52,9 +52,12 @@ public enum NodeSetting {
     public static let startFace: SocketName = "startFace"
     public static let endFace: SocketName = "endFace"
 
+    /// Texture: the faces it textures, as `.facePicks([FacePick])`. Reserved for sockets (R14): the spec's `faces` is built as `textureFaces`.
+    public static let textureFaces: SocketName = "textureFaces"
+
     public static let all: Set<SocketName> = [
         startFace, endFace, parameter, picks, showHandle, sketch, face, group, pathRule, branchPath, itemPath, cullPattern,
-        cullIndices, image, meshFile, pcbFile, modelFile, poleMoves, keepRegions,
+        cullIndices, image, meshFile, pcbFile, modelFile, poleMoves, keepRegions, textureFaces,
     ]
 
     /// The setting names no group socket and no exposed Sketch dimension may use, because those nodes keep their settings beside

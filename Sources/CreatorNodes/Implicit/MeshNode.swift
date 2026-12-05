@@ -62,6 +62,8 @@ public enum MeshNode: NodeDefinition {
             warnings.append("This part reaches \(reach) mm from the origin; beyond 10,000 mm the GPU's single-precision "
                 + "coordinates blur its surface.")
         }
+        // T12: an export coarser than a quarter of a texture's finest detail loses it.
+        if let detail = solid.finestDetail, exportResolution > detail / 4 { warnings.append(TextureWording.detail(detail)) }
         let progress = context.meshProgress
         do {
             switch context.meshQuality {

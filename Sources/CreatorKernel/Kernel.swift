@@ -59,6 +59,8 @@ public protocol Kernel: Actor {
     /// the rim's (u, v). Like every operation it checks for cancellation on entry, and a long batch again between chunks. An ID the
     /// solid doesn't have is `KernelError.invalidInput`. The default refuses.
     func faceCoordinates(of points: [Vector3], on face: FaceID, in solid: Solid) throws -> [FaceSample]
+    /// `faceCoordinates` plus each point's distance to the face and the face's border distance there (textures, R2). Default refuses.
+    func faceTextureSamples(of points: [Vector3], on face: FaceID, in solid: Solid) throws -> [FaceTextureSample]
     /// The cross-section of `solid` by `plane` (section analysis part B): a region per connected piece of material, with triangles to
     /// fill it and its boundary as pieces that keep their exact line or arc and the face they lie on. `tolerance` (millimetres) is the
     /// chord tolerance of the polylines drawn for curved pieces. A plane that misses the solid gives an empty section. Like every

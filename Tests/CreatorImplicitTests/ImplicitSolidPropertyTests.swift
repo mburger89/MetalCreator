@@ -43,6 +43,27 @@ struct ImplicitSolidPropertyTests {
         #expect(worst <= solid.lipschitz + 1e-9, "\(name): measured \(worst) against L = \(solid.lipschitz)")
     }
 
+    @Test(arguments: TextureFixtures.names)
+    func theBoundIsNeverBelowTheSampledSlope(_ name: String) throws {
+        let fixture = try #require(TextureFixtures.named(name))
+        let solid = fixture.solid
+        let region = ImplicitSolid.grown(solid.bounds, by: 1)
+        // Half the pairs are far apart anywhere in the bounds; half are close and inside the chart's box, where the texture is.
+        let far = Self.points(in: region, count: 10_000, stream: 31), farPartner = Self.points(in: region, count: 10_000, stream: 32)
+        let near = Self.points(in: fixture.box, count: 10_000, stream: 33)
+        let offsets = Self.points(in: BoundingBox(min: Vector3(-0.3, -0.3, -0.3), max: Vector3(0.3, 0.3, 0.3)), count: 10_000, stream: 34)
+        let first = far + near
+        let second = farPartner + zip(near, offsets).map { $0 + $1 }
+        let (a, b) = (solid.signedDistances(at: first), solid.signedDistances(at: second))
+        var worst = 0.0
+        for index in first.indices {
+            let gap = (first[index] - second[index]).length
+            guard gap > 1e-9 else { continue }
+            worst = max(worst, abs(a[index] - b[index]) / gap)
+        }
+        #expect(worst <= solid.lipschitz * (1 + 1e-9), "\(name): measured \(worst) against L = \(solid.lipschitz)")
+    }
+
     @Test func nearbyPairsAreWithinTheConstantToo() throws {
         // Close pairs probe the local gradient, where a missing derivative term (a graded blend) would show.
         for (name, solid) in ImplicitFixtures.all {

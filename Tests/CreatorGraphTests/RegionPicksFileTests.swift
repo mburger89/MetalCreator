@@ -41,7 +41,7 @@ struct RegionPicksFileTests {
     }
 
     @Test func theFormatIs16() {
-        #expect(GraphFile.currentFormatVersion == 21)
+        #expect(GraphFile.currentFormatVersion == 22)
     }
 
     @Test func keepRegionsIsNotReserved() {
