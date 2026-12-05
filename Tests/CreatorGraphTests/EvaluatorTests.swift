@@ -13,6 +13,24 @@ struct EvaluatorTests {
         #expect(report.results[b.id]?.state.isSuccess == true)
     }
 
+    @Test func aForkTakesTheCachedResultsAndKeepsItsOwnFromTheOriginal() async throws {
+        let a = makeNode(ConstantNode.self, ["value": .number(2)])
+        let b = makeNode(AddNode.self, ["b": .number(3)], output: true)
+        let wired = graph([a, b], [link(a, "value", b, "a")])
+        let original = evaluator()
+        _ = try await original.evaluate(wired, demand: [b.id])
+        let fork = await original.forked()
+        let again = try await fork.evaluate(wired, demand: [b.id])
+        #expect(again.evaluatedNodes.isEmpty)
+        #expect(again.results[b.id]?.outputs?["sum"]?.numbers == [5])
+        var changed = wired
+        changed.nodes[b.id]?.inputValues["b"] = .number(4)
+        let edited = try await fork.evaluate(changed, demand: [b.id])
+        #expect(edited.evaluatedNodes == [b.id])
+        let untouched = try await original.evaluate(wired, demand: [b.id])
+        #expect(untouched.evaluatedNodes.isEmpty)
+    }
+
     @Test func integerWireIsWidenedToNumber() async throws {
         let a = makeNode(IntegerNode.self, ["value": .integer(4)])
         let b = makeNode(AddNode.self)

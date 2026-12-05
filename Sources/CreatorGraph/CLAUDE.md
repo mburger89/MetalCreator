@@ -11,6 +11,7 @@ Data trees (sub-project 7a-1: spec `docs/superpowers/specs/2026-10-10-patterns-t
 `docs/superpowers/plans/2026-10-10-7a-trees.md`) code is done; its human checks (group TR) are pending.
 
 - `CreatorGraph`: graph model, sockets, broadcasting, `Evaluator` (cached, cancellable), commands and undo,
+  `Evaluator.forked()` copies an evaluator's cached results into an evaluator of its own: an export (`DocumentModel.exportEvaluator()`) takes every node upstream of a Mesh node from the preview's cache, so the same solids and implicit bodies hit the identity-keyed bake and chart caches (a fresh evaluator re-baked a texture's chart, about 9 s of the small knurled handle's 36 s in a debug build).
   `.mcgraph` files, `DocumentModel`. Depends on `CreatorSketch` for the `ConstantValue.sketch` setting. A node's sockets
   are `NodeRegistry.inputs(for:)`/`outputs(for:)`: `NodeDefinition.inputs(for:)`/`outputs(for:)` of its type
   (default: the static lists), or, for a group node, Group Input or Group Output, its definition's (the registry

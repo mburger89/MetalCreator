@@ -23,6 +23,19 @@ public actor Evaluator {
         self.fieldDistances = FieldDistanceCache()
     }
 
+    private init(copying other: Evaluator, cache: ResultCache) {
+        registry = other.registry
+        kernel = other.kernel
+        implicitEngine = other.implicitEngine
+        self.cache = cache
+        fieldDistances = other.fieldDistances
+    }
+
+    /// An evaluator of its own that starts with this one's cached results, so a run that differs only in what a node reads of the
+    /// run (a Mesh node's quality) takes every other node's result as it is: the same solids and implicit bodies, so the caches keyed
+    /// by their identity (baked distances, texture charts) hit too. What it evaluates afterwards does not change this evaluator's cache.
+    public func forked() -> Evaluator { Evaluator(copying: self, cache: cache) }
+
     public var cachedEntryCount: Int { cache.count }
 
     /// Evaluates `demand` on the top level of `graph`; group nodes run the graphs of `definitions`. With `inspecting`,
