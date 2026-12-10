@@ -51,7 +51,7 @@ concurrency:
 
 env:
   METALUI_REPOSITORY: mburger89/MetalUI
-  METALUI_COMMIT: ff694a9f58fe19f64d4dde6a682a69b224768f00
+  METALUI_COMMIT: ee18106ea89dc2e8039c98809f8356c41647d920
   # microsoft/vcpkg at the commit whose ports/opencascade is 7.9.3 (port-version 1). packaging/windows/vcpkg.json names the same
   # commit as its builtin-baseline; CIPinTests checks they agree.
   VCPKG_COMMIT: 256310531c1e57ee83f8ac01f7bea7c1e56630f5
@@ -68,7 +68,9 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    # A warm run takes 65 to 75 minutes. When the GitHub Actions cache has been evicted (the repository's 10 GB limit), OpenCascade
+    # and SDL_shadercross rebuild first, about 70 minutes more, and x86_64 ran out of 150 twice (run 48474809245, 2026-12-10).
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
