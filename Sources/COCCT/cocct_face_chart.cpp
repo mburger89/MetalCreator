@@ -223,13 +223,16 @@ struct FaceCoordinatesJob {
                     if (v_periodic) {
                         v = wrapped(v, v_middle, v_period);
                     }
-                    distance_value = distance.Value();
-                    inside = distance.SupportTypeShape2(1) == BRepExtrema_IsInFace;
-                    if (distance.SupportTypeShape2(1) == BRepExtrema_IsOnEdge) {
-                        // The nearest point is on a seam or a pole, which is no border: it lies inside the face.
-                        inside = !is_rim_edge(TopoDS::Edge(distance.SupportOnShape2(1)));
-                    } else if (distance.SupportTypeShape2(1) == BRepExtrema_IsVertex) {
-                        inside = is_interior_vertex(TopoDS::Vertex(distance.SupportOnShape2(1)));
+                    if (with_boundary) {
+                        // Only the texture samples output these; the plain coordinates skip the edge and vertex tests.
+                        distance_value = distance.Value();
+                        inside = distance.SupportTypeShape2(1) == BRepExtrema_IsInFace;
+                        if (distance.SupportTypeShape2(1) == BRepExtrema_IsOnEdge) {
+                            // The nearest point is on a seam or a pole, which is no border: it lies inside the face.
+                            inside = !is_rim_edge(TopoDS::Edge(distance.SupportOnShape2(1)));
+                        } else if (distance.SupportTypeShape2(1) == BRepExtrema_IsVertex) {
+                            inside = is_interior_vertex(TopoDS::Vertex(distance.SupportOnShape2(1)));
+                        }
                     }
                 }
                 gp_Pnt on;

@@ -150,22 +150,74 @@ struct TextureFacePickTests {
         #expect(app.editor.enterGroup(group))
         await app.settle()
         app.clearTextureFaces(of: setup.texture.id)
-        #expect(app.alert?.message == "A face can't be picked inside a group yet. Clear it from the top level.")
+        #expect(app.alert?.title == "Faces can't be cleared here")
+        #expect(app.alert?.message == "Picked faces inside a group can't be cleared yet. Clear them from the top level.")
         #expect(stored(setup) != nil)
     }
 
-    @Test func aBodyThatIsNotReadyYetIsToldToWait() async throws {
+    /// Nodes not leading to an Output are not evaluated, so a body wired from one has no result yet: the deterministic "not ready".
+    @Test func aBodyNotEvaluatedYetIsToldToWait() async throws {
+        var builder = GraphBuilder()
+        let (_, extrude) = builder.solid(distance: 4)
+        let implicit = builder.add(ToImplicitNode.self)
+        let texture = builder.add(TextureNode.self)
+        builder.wire(extrude, "solid", to: implicit, "solid")
+        builder.wire(implicit, "implicit", to: texture, "body")
+        let app = await makeApp(builder.graph)
+        #expect(app.editor.result(of: implicit.id) == nil)
+        app.beginTextureFacePick(for: texture.id)
+        #expect(app.pick == nil)
+        #expect(app.alert?.message == TextureWording.bodyNotReady(implicit.name))
+    }
+
+    @Test func aBodyWhoseToImplicitFailedNamesIt() async throws {
         var builder = GraphBuilder()
         let (_, extrude) = builder.solid(distance: 4)
         let implicit = builder.add(ToImplicitNode.self, ["tolerance": .number(-1)])
         let texture = builder.add(TextureNode.self)
         builder.wire(extrude, "solid", to: implicit, "solid")
         builder.wire(implicit, "implicit", to: texture, "body")
+        let mesh = builder.add(MeshNode.self)
+        let output = builder.add(OutputNode.self)
+        builder.wire(texture, "implicit", to: mesh, "implicit")
+        builder.wire(mesh, "mesh", to: output, "mesh")
         let app = await makeApp(builder.graph)
-        #expect(app.editor.result(of: implicit.id)?.state.isSuccess != true)
+        guard case .error? = app.editor.result(of: implicit.id)?.state else {
+            Issue.record("To Implicit with a negative tolerance should have failed")
+            return
+        }
         app.beginTextureFacePick(for: texture.id)
         #expect(app.pick == nil)
-        #expect(app.alert?.message == TextureWording.bodyNotReady)
+        #expect(app.alert?.message == TextureWording.bodyFailed(implicit.name))
+    }
+
+    @Test func aBodyWhoseUpstreamTextureFailedNamesThatTexture() async throws {
+        var builder = GraphBuilder()
+        let (_, extrude) = builder.solid(distance: 4)
+        let implicit = builder.add(ToImplicitNode.self)
+        let first = builder.add(TextureNode.self)
+        let second = builder.add(TextureNode.self)
+        builder.wire(extrude, "solid", to: implicit, "solid")
+        builder.wire(implicit, "implicit", to: first, "body")
+        builder.wire(first, "implicit", to: second, "body")
+        let mesh = builder.add(MeshNode.self)
+        let output = builder.add(OutputNode.self)
+        builder.wire(second, "implicit", to: mesh, "implicit")
+        builder.wire(mesh, "mesh", to: output, "mesh")
+        let app = await makeApp(builder.graph)
+        guard case .error? = app.editor.result(of: first.id)?.state else {
+            Issue.record("the first Texture, with no faces picked, should have failed")
+            return
+        }
+        app.beginTextureFacePick(for: second.id)
+        #expect(app.pick == nil)
+        #expect(app.alert?.message == TextureWording.bodyFailed(first.name))
+    }
+
+    @Test func wordingNamesTheUpstreamNode() {
+        #expect(TextureWording.bodyNotReady("To Implicit")
+            == "The body isn't ready yet; wait for “To Implicit” to finish, then pick again.")
+        #expect(TextureWording.bodyFailed("Texture") == "“Texture” has an error; fix it, then pick again.")
     }
 
     @Test func aBodyNotFromToImplicitHasNothingToPickOn() async throws {

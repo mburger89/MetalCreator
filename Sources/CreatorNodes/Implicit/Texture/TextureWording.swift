@@ -1,12 +1,20 @@
 import Foundation
 
 /// The sentences of the Texture node and the Mesh node's detail warning (surface textures spec §5.5, rulings R1, R7, R9, R10). Public
-/// because the app reads `notFromToImplicit`.
+/// because the app reads `notFromToImplicit`, `bodyNotReady` and `bodyFailed`.
 public enum TextureWording {
     public static let noFaces = "Pick the faces to texture: Pick Faces in View…"
     public static let notFromToImplicit = "Texture needs a body straight from To Implicit (or another Texture), so it knows the faces. "
         + "Put Offset, Shell and unions after Texture."
-    public static let bodyNotReady = "The body isn't ready yet; wait for To Implicit to finish, or fix its error, then pick again."
+    /// The node wired into `body` has not finished: `upstream` is its name.
+    public static func bodyNotReady(_ upstream: String) -> String {
+        "The body isn't ready yet; wait for “\(upstream)” to finish, then pick again."
+    }
+
+    /// The node wired into `body` failed: `upstream` is its name.
+    public static func bodyFailed(_ upstream: String) -> String {
+        "“\(upstream)” has an error; fix it, then pick again."
+    }
     public static let moved = "The body was moved after it left its solid, so the picked face is no longer where the solid has it. "
         + "Texture the body before moving it."
     public static let wrongSolid = "The picked face isn't on the solid this body came from. Pick it again on that solid."

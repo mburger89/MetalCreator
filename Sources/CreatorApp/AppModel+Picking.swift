@@ -288,4 +288,9 @@ extension AppModel {
     func refusePick(_ message: String) {
         alert = .problem(AppProblem("Nothing to pick on", message))
     }
+
+    /// A "Clear …" that cannot run where it was asked: its own title, not the pick alert's.
+    func refuseClear(_ message: String) {
+        alert = .problem(AppProblem("Faces can't be cleared here", message))
+    }
 }
