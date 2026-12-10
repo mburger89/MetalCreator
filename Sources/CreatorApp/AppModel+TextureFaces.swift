@@ -25,9 +25,13 @@ extension AppModel {
         let result = editor.result(of: link.from.node)
         guard result?.state.isSuccess == true, let solid = Self.sourceSolid(of: result?.outputs?[link.from.socket]) else {
             // A To Implicit or Texture with no good result yet may still turn out to be the source; anything else never will.
-            let upstream = graph.nodes[link.from.node]?.typeID
-            let pending = upstream == ToImplicitNode.typeID || upstream == TextureNode.typeID
-            return refusePick(result?.state.isSuccess == true || !pending ? TextureWording.notFromToImplicit : TextureWording.bodyNotReady)
+            let upstream = graph.nodes[link.from.node]
+            let mayBeSource = upstream?.typeID == ToImplicitNode.typeID || upstream?.typeID == TextureNode.typeID
+            guard mayBeSource, result?.state.isSuccess != true, let name = upstream?.name else {
+                return refusePick(TextureWording.notFromToImplicit)
+            }
+            if case .error? = result?.state { return refusePick(TextureWording.bodyFailed(name)) }
+            return refusePick(TextureWording.bodyNotReady(name))
         }
         let stored = node.inputValues[NodeSetting.textureFaces]?.facePicks ?? []
         var faces: [FaceID] = []
@@ -67,7 +71,7 @@ extension AppModel {
     public func clearTextureFaces(of id: NodeID) {
         editor.commitPendingEntry()
         guard !editor.isInsideGroup else {
-            return refusePick("A face can't be picked inside a group yet. Clear it from the top level.")
+            return refuseClear("Picked faces inside a group can't be cleared yet. Clear them from the top level.")
         }
         guard editor.graph.nodes[id]?.inputValues[NodeSetting.textureFaces] != nil else { return }
         do {
