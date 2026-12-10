@@ -16,7 +16,7 @@ extension CPUEvaluation {
         guard mask > 0 else { return 0 }
         let fade = Self.smoothstep(chart.boundary.channelValue(at: p) / layer.margin)
         guard fade > 0 else { return 0 }
-        let (u, v) = chart.coordinates(at: p)
+        let (u, v) = layer.patternCoordinates(at: p)
         let depth = value(layer.depth, at: p)
         let relief = switch layer.pattern {
         case .knurl(let knurl): knurl.relief(u: u, v: v, depth: depth)

@@ -135,11 +135,7 @@ public enum TextureNode: NodeDefinition {
             let closed = TextureClosure.knurl(families: setting.form.families, pitch: pitch, angle: radians,
                                               turns: (chart.firstTurn, chart.secondTurn))
             layers.append(TextureLayer(chart: chart, pattern: .knurl(closed.pattern), depth: depth, margin: margin))
-            switch closed.change {
-            case .pitch(let closedPitch)?: notes.append(TextureWording.pitchNote(closedPitch))
-            case .scaled(let u, let v, let faceAngle)?: notes.append(TextureWording.scaledNote(u: u, v: v, angle: faceAngle))
-            case nil: break
-            }
+            if let change = closed.change { notes.append(TextureWording.note(for: change)) }
         }
         return (layers, notes)
     }

@@ -1,3 +1,4 @@
+import CreatorImplicit
 import Foundation
 
 /// The sentences of the Texture node and the Mesh node's detail warning (surface textures spec §5.5, rulings R1, R7, R9, R10). Public
@@ -49,6 +50,45 @@ public enum TextureWording {
     public static func scaledNote(u: Double, v: Double, angle: Double) -> String {
         "The pattern is scaled \(fixed(u, 2)) times along u and \(fixed(v, 2)) times along v, at "
             + "\(fixed(angle * 180 / Double.pi, 1))°, so it closes round the face."
+    }
+
+    /// V5: the size a lattice closes with, 3 decimals.
+    public static func sizeNote(_ size: Double) -> String {
+        "The size is \(fixed(size, 3)) mm so the pattern closes round the face."
+    }
+
+    /// V5 on a face periodic both ways: the scales with 2 decimals.
+    public static func stretchedNote(u: Double, v: Double) -> String {
+        "The pattern is scaled \(fixed(u, 2)) times along u and \(fixed(v, 2)) times along v so it closes round the face."
+    }
+
+    /// V5: the rotation Hex snapped to, in degrees.
+    public static func hexRotationNote(_ radians: Double) -> String {
+        "The rotation is \(degrees(radians)) so the hexes close round the face."
+    }
+
+    /// V5: the rotation a tiled picture snapped to, in degrees in [0, 360).
+    public static func pictureRotationNote(_ radians: Double) -> String {
+        "The rotation is \(degrees(radians)) so the picture closes round the face."
+    }
+
+    /// The note for a closure's change.
+    public static func note(for change: TextureClosure.Change) -> String {
+        switch change {
+        case .pitch(let pitch): pitchNote(pitch)
+        case .scaled(let u, let v, let faceAngle): scaledNote(u: u, v: v, angle: faceAngle)
+        case .size(let size): sizeNote(size)
+        case .stretched(let u, let v): stretchedNote(u: u, v: v)
+        case .hexRotation(let radians): hexRotationNote(radians)
+        case .pictureRotation(let radians): pictureRotationNote(radians)
+        }
+    }
+
+    /// Whole degrees in [0, 360).
+    private static func degrees(_ radians: Double) -> String {
+        var degrees = (radians * 180 / Double.pi).rounded().truncatingRemainder(dividingBy: 360)
+        if degrees < 0 { degrees += 360 }
+        return "\(Int(degrees))°"
     }
 
     /// T13: the largest stretch, 1 decimal.

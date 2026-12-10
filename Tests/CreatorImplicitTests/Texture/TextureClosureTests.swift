@@ -85,4 +85,47 @@ struct TextureClosureTests {
         #expect(result.change == nil)
         #expect(abs(result.pattern.pitch - 1) < 1e-6)
     }
+
+    // MARK: Lattices (V5)
+
+    @Test func aLatticeClosesRoundOneCoordinateWithWholePeriods() throws {
+        let turn = 2 * Double.pi * 10
+        let result = TextureClosure.lattice(size: 2, periods: (3.0.squareRoot(), 1), turns: (turn, nil))
+        #expect(result.cellsU == 18 && result.cellsV == nil)
+        let size = turn / (18 * 3.0.squareRoot())
+        #expect(abs(result.size - size) < 1e-9)
+        #expect(result.change == .size(result.size))
+        #expect(result.scaleU == 1 && result.scaleV == 1)
+    }
+
+    @Test func aLatticeIsStretchedOnATorus() throws {
+        let (cu, cv) = (2 * Double.pi * 10, 2 * Double.pi * 5)
+        let result = TextureClosure.lattice(size: 2, periods: (1, 1), turns: (cu, cv))
+        #expect(abs(result.scaleU - 31 * 2 / cu) < 1e-12 && abs(result.scaleV - 16 * 2 / cv) < 1e-12)
+        #expect(result.size == 2 && result.cellsU == 31 && result.cellsV == 16)
+        #expect(result.change == .stretched(u: result.scaleU, v: result.scaleV))
+    }
+
+    @Test func anOpenFaceChangesNoLattice() {
+        let result = TextureClosure.lattice(size: 2, periods: (1, 1), turns: (nil, nil))
+        #expect(result == LatticeClosure(size: 2, scaleU: 1, scaleV: 1, cellsU: nil, cellsV: nil, change: nil))
+    }
+
+    @Test func hexRotationSnapsToItsClass() {
+        let degrees = Double.pi / 180
+        for (input, expected, snapped) in [(0.0, 0.0, false), (60, 0, false), (25, 90, true), (30, 90, false), (50, 0, true),
+                                           (-10, 0, true),
+        ] {
+            let result = TextureClosure.hexRotation(input * degrees)
+            #expect(result.radians == expected * degrees && result.snapped == snapped, "\(input)°")
+        }
+    }
+
+    @Test func aQuarterTurnSnapsToTheNearestRightAngle() {
+        let degrees = Double.pi / 180
+        #expect(TextureClosure.quarterTurn(10 * degrees) == (0, true))
+        #expect(TextureClosure.quarterTurn(100 * degrees) == (Double.pi / 2, true))
+        #expect(TextureClosure.quarterTurn(180 * degrees) == (Double.pi, false))
+        #expect(TextureClosure.quarterTurn(-80 * degrees) == (-Double.pi / 2, true))
+    }
 }

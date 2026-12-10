@@ -53,4 +53,19 @@ struct TextureCompilerTests {
         #expect(!(try ImplicitCompiler.compile(.sphere(radius: 5)).source.contains("textureKnurl")))
         #expect(!(try ImplicitCompiler.compileHLSL(.sphere(radius: 5)).source.contains("textureKnurl")))
     }
+
+    /// F19: the handedness is a multiply at f + 5, never an added float: a knurl layer still writes 14 integers and 8 floats, since
+    /// the header and float offsets are literals in the source and an extra float would change every multi-layer digest.
+    @Test(arguments: ["knurl diamond, cylinder", "knurl diagonal, mirrored plate"])
+    func aKnurlLayerStillWritesFourteenIntegersAndEightFloats(_ name: String) throws {
+        let solid = try #require(TextureFixtures.all.first { $0.name == name }?.solid)
+        let compiled = try ImplicitCompiler.compile(solid)
+        // The last call is `textureKnurl(e, header, floats, p, depth)` in Metal; the layer is the last thing the compile registers.
+        let call = try #require(compiled.source.components(separatedBy: "textureKnurl(").last)
+        let arguments = call.prefix { $0 != ")" }.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        let header = try #require(Int(arguments[1]))
+        let floats = try #require(Int(arguments[2]))
+        #expect(compiled.integers.count == header + 14)
+        #expect(compiled.parameters.count == floats + 8)
+    }
 }

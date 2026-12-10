@@ -69,6 +69,7 @@ enum TextureFixtures {
             ("knurl diagonal, torus", solid(SyntheticTexture.defaultTorus, families: 1)),
             ("knurl diamond, cone", solid(SyntheticTexture.defaultCone)),
             ("knurl straight, plate, graded depth", solid(plate, families: 1, angle: 0, depth: gradedDepth)),
+            ("knurl diagonal, mirrored plate", solid(SyntheticTexture.defaultMirroredPlate, families: 1)),
             ("knurl diamond, two layers, plate", .texture(plate.body, [layer(plate), deeper])),
         ]
     }

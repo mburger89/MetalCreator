@@ -70,6 +70,7 @@ enum MetalSourceDigests {
         "knurl diagonal, torus": "b0c88573efe23bfb",
         "knurl diamond, cone": "5845ec998eb63766",
         "knurl straight, plate, graded depth": "4b242df04d57795e",
+        "knurl diagonal, mirrored plate": "551d8bf385160a98",
         "knurl diamond, two layers, plate": "a53cf7d69fc7dd5b",
     ]
 }

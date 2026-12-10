@@ -45,11 +45,13 @@ public final class TextureChart: Hashable, Sendable {
     public let singularDepth: Double?
     /// `FaceParametrization.largestStretch` (R5).
     public let largestStretch: Double
+    /// +1 when (u, v) reads right-handed seen from outside the part, -1 when it is mirrored (V10). Every pattern reads `handedness · u`.
+    public let handedness: Double
 
     public init(spacing: Double, wantedSpacing: Double, bandDepth: Double, first: DistanceBlocks, firstSine: DistanceBlocks?,
                 second: DistanceBlocks, secondSine: DistanceBlocks?, mask: DistanceBlocks, boundary: DistanceBlocks, rimShrink: Double,
                 turns: (first: Double?, second: Double?), slopes: (mask: Double, boundary: Double, coordinate: Double),
-                singularDepth: Double?, largestStretch: Double) {
+                singularDepth: Double?, largestStretch: Double, handedness: Double = 1) {
         self.spacing = spacing
         self.wantedSpacing = wantedSpacing
         self.bandDepth = bandDepth
@@ -67,6 +69,7 @@ public final class TextureChart: Hashable, Sendable {
         coordinateSlope = slopes.coordinate
         self.singularDepth = singularDepth
         self.largestStretch = largestStretch
+        self.handedness = handedness
     }
 
     /// True when the sample cap made the spacing coarser than the spacing a chart is baked at (a tolerance finer than the finest spacing

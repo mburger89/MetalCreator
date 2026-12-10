@@ -32,8 +32,9 @@ extension ImplicitCompiler.Generator {
             integers += [Int32(flags)] + slots.flatMap { [Int32($0.integers), Int32($0.parameters)] } + [Int32(knurl.families)]
             let floats = parameters.count
             let radii = chart.radii
-            parameters += [radii.first ?? 1, radii.second ?? 1, knurl.pitch, cos(knurl.angle), sin(knurl.angle), knurl.scaleU, knurl.scaleV,
-                           layer.margin,
+            // The handedness (V10) is a multiply in place, never an added float: the offsets are literals in the source (F19).
+            parameters += [radii.first ?? 1, radii.second ?? 1, knurl.pitch, cos(knurl.angle), sin(knurl.angle),
+                           knurl.scaleU * chart.handedness, knurl.scaleV, layer.margin,
             ].map { Float($0) }
             return declare("textureKnurl(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
         }

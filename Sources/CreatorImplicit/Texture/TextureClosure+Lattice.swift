@@ -1,0 +1,68 @@
+import Foundation
+
+/// The closure of a lattice-like pattern (Hex, a tiled Image, Voronoi) round a face's periodic coordinates (V5).
+public struct LatticeClosure: Hashable, Sendable {
+    /// The size the pattern is built with, in millimetres.
+    public let size: Double
+    public let scaleU: Double
+    public let scaleV: Double
+    /// The whole number of cells that go round a periodic coordinate, nil for an open one.
+    public let cellsU: Int?
+    public let cellsV: Int?
+    public let change: TextureClosure.Change?
+}
+
+extension TextureClosure {
+    private static let latticeTolerance = 1e-6
+    private static let rotationTolerance = 1e-9
+
+    /// V5: a pattern repeating every `periods.u · size` along u′ and `periods.v · size` along v′, closed round the periodic
+    /// coordinates whose turns (millimetres per turn, nil when open) are given.
+    public static func lattice(size: Double, periods: (u: Double, v: Double), turns: (first: Double?, second: Double?)) -> LatticeClosure {
+        func count(_ turn: Double, _ period: Double) -> Int { max(1, Int((turn / (period * size)).rounded())) }
+        switch (turns.first, turns.second) {
+        case (nil, nil):
+            return LatticeClosure(size: size, scaleU: 1, scaleV: 1, cellsU: nil, cellsV: nil, change: nil)
+        case let (turn?, nil):
+            let n = count(turn, periods.u)
+            let closed = turn / (Double(n) * periods.u)
+            return LatticeClosure(size: closed, scaleU: 1, scaleV: 1, cellsU: n, cellsV: nil, change: sizeChange(closed, from: size))
+        case let (nil, turn?):
+            let n = count(turn, periods.v)
+            let closed = turn / (Double(n) * periods.v)
+            return LatticeClosure(size: closed, scaleU: 1, scaleV: 1, cellsU: nil, cellsV: n, change: sizeChange(closed, from: size))
+        case let (cu?, cv?):
+            let (nu, nv) = (count(cu, periods.u), count(cv, periods.v))
+            let sigmaU = Double(nu) * periods.u * size / cu
+            let sigmaV = Double(nv) * periods.v * size / cv
+            let moved = abs(sigmaU - 1) >= latticeTolerance || abs(sigmaV - 1) >= latticeTolerance
+            return LatticeClosure(size: size, scaleU: sigmaU, scaleV: sigmaV, cellsU: nu, cellsV: nv,
+                                  change: moved ? .stretched(u: sigmaU, v: sigmaV) : nil)
+        }
+    }
+
+    private static func sizeChange(_ closed: Double, from typed: Double) -> Change? {
+        abs(closed - typed) < latticeTolerance ? nil : .size(closed)
+    }
+
+    /// Hex repeats every 60 degrees: the rotation's class is 0 or pi/2 (V5). `snapped` is true when the rotation moved.
+    public static func hexRotation(_ radians: Double) -> (radians: Double, snapped: Bool) {
+        let sixty = Double.pi / 3
+        var r60 = radians.truncatingRemainder(dividingBy: sixty)
+        if r60 < 0 { r60 += sixty }
+        let chosen = (r60 < Double.pi / 12 || r60 >= Double.pi / 4) ? 0 : Double.pi / 2
+        // The distance to the class's nearest member: the classes are {0, 60, ...} and {30, 90, ...} degrees.
+        let offset = chosen == 0 ? 0 : sixty / 2
+        var distance = (radians - offset).truncatingRemainder(dividingBy: sixty)
+        if distance < 0 { distance += sixty }
+        distance = min(distance, sixty - distance)
+        return (chosen, distance >= rotationTolerance)
+    }
+
+    /// A tiled picture's rotation snaps to the nearest multiple of pi/2 (V5).
+    public static func quarterTurn(_ radians: Double) -> (radians: Double, snapped: Bool) {
+        let quarter = Double.pi / 2
+        let snapped = (radians / quarter).rounded() * quarter
+        return (snapped, abs(snapped - radians) >= rotationTolerance)
+    }
+}

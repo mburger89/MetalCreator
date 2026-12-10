@@ -277,6 +277,13 @@ struct TextureNodeTests {
             == "The pattern is scaled 1.02 times along u and 0.99 times along v, at 28.6°, so it closes round the face.")
         #expect(TextureWording.stretch(1.6) == "The face stretches the texture up to 1.6 times; it will look uneven there.")
         #expect(TextureWording.singular == "The face is singular near its axis or a point; the texture fades out there.")
+        #expect(TextureWording.sizeNote(4.012) == "The size is 4.012 mm so the pattern closes round the face.")
+        #expect(TextureWording.stretchedNote(u: 1.02, v: 0.99)
+            == "The pattern is scaled 1.02 times along u and 0.99 times along v so it closes round the face.")
+        #expect(TextureWording.hexRotationNote(.pi / 2) == "The rotation is 90° so the hexes close round the face.")
+        #expect(TextureWording.pictureRotationNote(.pi) == "The rotation is 180° so the picture closes round the face.")
+        #expect(TextureWording.pictureRotationNote(-.pi / 2) == "The rotation is 270° so the picture closes round the face.")
+        #expect(TextureWording.note(for: .pitch(1.047)) == TextureWording.pitchNote(1.047))
     }
 
     /// Checks the sockets' defaults in `TextureNode.inputs` (a node is seeded from those, not from `inputValues`).
