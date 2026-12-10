@@ -74,7 +74,7 @@ extension ImplicitSolid: CustomStringConvertible {
         "\(value.millimetreText(locale: .messages).replacing("-", with: "−")) mm"
     }
 
-    /// "knurl diamond", "knurl diagonal", "knurl straight", "hex ridges" or "hex cells".
+    /// "knurl diamond", "knurl diagonal", "knurl straight", "hex ridges", "hex cells", "voronoi ridges" or "voronoi cells".
     static func patternName(_ pattern: TexturePattern) -> String {
         switch pattern {
         case .knurl(let knurl):
@@ -82,6 +82,8 @@ extension ImplicitSolid: CustomStringConvertible {
             return knurl.angle == 0 ? "knurl straight" : "knurl diagonal"
         case .hex(let hex):
             return hex.cells ? "hex cells" : "hex ridges"
+        case .voronoi(let voronoi):
+            return voronoi.cells ? "voronoi cells" : "voronoi ridges"
         }
     }
 

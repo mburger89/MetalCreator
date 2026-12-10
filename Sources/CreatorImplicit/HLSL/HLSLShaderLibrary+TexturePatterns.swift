@@ -51,4 +51,47 @@ extension HLSLShaderLibrary {
         return textureWeight(h, f, p) * textureWallRelief(w, depth, P(f + 8), P(f + 9), I(h + 13));
     }
     """
+
+    static let textureVoronoi = """
+    precise float2 textureVoronoiSeed(int i, int j, int cu, int cv, float s, U64 start) {
+        int wi = cu > 0 ? ((i % cu) + cu) % cu : i;
+        int wj = cv > 0 ? ((j % cv) + cv) % cv : j;
+        U64 packed = u64Or(u64Shl(u64(0u, asuint(wi) & 0x1FFFFFu), 21u), u64(0u, asuint(wj) & 0x1FFFFFu));
+        U64 draw = mix64(u64Add(start, u64Mul(u64Add(packed, u64(0u, 1u)), u64(0x9E3779B9u, 0x7F4A7C15u))));
+        precise float jx = float(draw.hi >> 8) / 16777216.0f;
+        precise float jy = float(u64Shr(draw, 16u).lo & 0xFFFFFFu) / 16777216.0f;
+        return float2((float(i) + 0.5f + 0.8f * (jx - 0.5f)) * s, (float(j) + 0.5f + 0.8f * (jy - 0.5f)) * s);
+    }
+
+    precise float textureVoronoiDistance(float2 q, float s, int cu, int cv, U64 start) {
+        int ci = int(floor(q.x / s)), cj = int(floor(q.y / s));
+        precise float2 seeds[25];
+        int nearest = 0;
+        precise float least = 3.402823466e+38f;
+        for (int a = 0; a < 5; a++) {
+            for (int b = 0; b < 5; b++) {
+                precise float2 seed = textureVoronoiSeed(ci + a - 2, cj + b - 2, cu, cv, s, start);
+                seeds[a * 5 + b] = seed;
+                precise float2 d = seed - q;
+                precise float d2 = dot(d, d);
+                if (d2 < least) { least = d2; nearest = a * 5 + b; }
+            }
+        }
+        precise float2 n = seeds[nearest];
+        precise float w = 0.4f * s;
+        for (int k = 0; k < 25; k++) {
+            if (k == nearest) { continue; }
+            precise float2 edge = seeds[k] - n;
+            w = min(w, dot((n + seeds[k]) * 0.5f - q, edge) / length(edge));
+        }
+        return w;
+    }
+
+    precise float textureVoronoi(int h, int f, float3 p, float depth) {
+        int at = I(h + 14);
+        U64 start = u64(asuint(TABLES(at + 1)), asuint(TABLES(at)));
+        precise float w = textureVoronoiDistance(textureUV(h, f, p), P(f + 5), I(h + 15), I(h + 16), start);
+        return textureWeight(h, f, p) * textureWallRelief(w, depth, P(f + 6), P(f + 7), I(h + 13));
+    }
+    """
 }

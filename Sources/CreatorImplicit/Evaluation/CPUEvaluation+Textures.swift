@@ -21,6 +21,7 @@ extension CPUEvaluation {
         let relief = switch layer.pattern {
         case .knurl(let knurl): knurl.relief(u: u, v: v, depth: depth)
         case .hex(let hex): hex.relief(u: u, v: v, depth: depth)
+        case .voronoi(let voronoi): voronoi.relief(u: u, v: v, depth: depth)
         }
         return mask * fade * relief
     }

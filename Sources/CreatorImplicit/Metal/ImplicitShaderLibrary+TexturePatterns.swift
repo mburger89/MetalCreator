@@ -54,4 +54,48 @@ extension ImplicitShaderLibrary {
         return textureWeight(e, h, f, p) * textureWallRelief(w, depth, e.P[f + 8], e.P[f + 9], e.I[h + 13]);
     }
     """
+
+    /// Voronoi (V6): the seeds of the 5 × 5 cells round the point's, each one SplitMix64 draw at the cell's packed index (hashed modulo
+    /// `cu` and `cv` cells when the coordinate is periodic, 0 when open), and the distance to the nearest cell border capped at 0.4 · size.
+    static let textureVoronoi = """
+    inline float2 textureVoronoiSeed(int i, int j, int cu, int cv, float s, ulong start) {
+        int wi = cu > 0 ? ((i % cu) + cu) % cu : i;
+        int wj = cv > 0 ? ((j % cv) + cv) % cv : j;
+        ulong packed = (ulong(wi & 0x1FFFFF) << 21) | ulong(wj & 0x1FFFFF);
+        ulong draw = mix64(start + (packed + 1) * 0x9E3779B97F4A7C15UL);
+        float jx = float(uint((draw >> 40) & 0xFFFFFFUL)) / 16777216.0;
+        float jy = float(uint((draw >> 16) & 0xFFFFFFUL)) / 16777216.0;
+        return float2((float(i) + 0.5 + 0.8 * (jx - 0.5)) * s, (float(j) + 0.5 + 0.8 * (jy - 0.5)) * s);
+    }
+
+    inline float textureVoronoiDistance(float2 q, float s, int cu, int cv, ulong start) {
+        int ci = int(floor(q.x / s)), cj = int(floor(q.y / s));
+        float2 seeds[25];
+        int nearest = 0;
+        float least = INFINITY;
+        for (int a = 0; a < 5; a++) {
+            for (int b = 0; b < 5; b++) {
+                float2 seed = textureVoronoiSeed(ci + a - 2, cj + b - 2, cu, cv, s, start);
+                seeds[a * 5 + b] = seed;
+                float2 d = seed - q;
+                float d2 = dot(d, d);
+                if (d2 < least) { least = d2; nearest = a * 5 + b; }
+            }
+        }
+        float2 n = seeds[nearest];
+        float w = 0.4 * s;
+        for (int k = 0; k < 25; k++) {
+            if (k == nearest) { continue; }
+            float2 edge = seeds[k] - n;
+            w = min(w, dot((n + seeds[k]) * 0.5 - q, edge) / length(edge));
+        }
+        return w;
+    }
+
+    inline float textureVoronoi(const thread Env& e, int h, int f, float3 p, float depth) {
+        ulong start = ulong(uint(e.tables[e.I[h + 14]])) | (ulong(uint(e.tables[e.I[h + 14] + 1])) << 32);
+        float w = textureVoronoiDistance(textureUV(e, h, f, p), e.P[f + 5], e.I[h + 15], e.I[h + 16], start);
+        return textureWeight(e, h, f, p) * textureWallRelief(w, depth, e.P[f + 6], e.P[f + 7], e.I[h + 13]);
+    }
+    """
 }

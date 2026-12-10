@@ -119,4 +119,48 @@ struct TextureCompilerTests {
         #expect(!(try ImplicitCompiler.compile(solid).source.contains("textureKnurl(")))
         #expect(!(try ImplicitCompiler.compileHLSL(solid).source.contains("textureKnurl(")))
     }
+
+    // MARK: Voronoi (7d-2, Task 3)
+
+    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("voronoi") }.map(\.name))
+    func aVoronoiCompilesToMSLAndHLSL(_ name: String) throws {
+        let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
+        guard case .texture(_, let layers) = solid else {
+            Issue.record("expected a texture")
+            return
+        }
+        let metal = try ImplicitCompiler.compile(solid)
+        let hlsl = try ImplicitCompiler.compileHLSL(solid)
+        #expect(Self.calls(metal.source, of: "textureVoronoi") == layers.count + 1)
+        #expect(Self.calls(hlsl.source, of: "textureVoronoi") == layers.count + 1)
+        for source in [metal.source, hlsl.source] {
+            #expect(source.contains("textureWeight("))
+            #expect(source.contains("textureVoronoiSeed("))
+            #expect(source.contains("textureVoronoiDistance("))
+            #expect(source.contains("textureWallRelief("))
+            #expect(!source.contains("textureHex("))
+            #expect(!source.contains("textureKnurl("))
+        }
+        #expect(hlsl.source.contains("precise float textureVoronoi("))
+    }
+
+    @Test func voronoiNumbersAreNotSource() throws {
+        let plate = SyntheticTexture.defaultPlate
+        let cylinder = SyntheticTexture.defaultCylinder
+        let a = TextureFixtures.voronoiSolid(plate, size: 3, seed: 7, wall: 0.4, flank: 45, cells: false, depth: 0.5)
+        let b = TextureFixtures.voronoiSolid(plate, size: 2, seed: 99, wall: 0.2, flank: 70, cells: true, depth: -0.3)
+        #expect(try ImplicitCompiler.compile(a).source == ImplicitCompiler.compile(b).source)
+        #expect(try ImplicitCompiler.compileHLSL(a).source == ImplicitCompiler.compileHLSL(b).source)
+        #expect(try ImplicitCompiler.compile(a).parameters != ImplicitCompiler.compile(b).parameters)
+        // cellsU nil (open plate) against 31 (closed cylinder): the same source too.
+        let closed = TextureFixtures.voronoiSolid(cylinder, size: 2, seed: 7)
+        #expect(try ImplicitCompiler.compile(a).source.contains("textureVoronoi("))
+        #expect(try ImplicitCompiler.compile(closed).source.contains("textureVoronoi("))
+        let openOnCylinder = ImplicitSolid.texture(cylinder.body, [TextureLayer(
+            chart: cylinder.chart, pattern: .voronoi(VoronoiPattern(size: 2, seed: 7, wall: 0.4, flank: 0.7, cells: false)),
+            depth: .constant(0.5), margin: 1),
+        ])
+        #expect(try ImplicitCompiler.compile(closed).source == ImplicitCompiler.compile(openOnCylinder).source)
+        #expect(try ImplicitCompiler.compileHLSL(closed).source == ImplicitCompiler.compileHLSL(openOnCylinder).source)
+    }
 }

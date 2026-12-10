@@ -47,6 +47,8 @@ extension ImplicitCompiler.Generator {
             return declare("textureKnurl(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
         case .hex(let hex):
             return try self.hex(hex, layer, at: p)
+        case .voronoi(let voronoi):
+            return try self.voronoi(voronoi, layer, at: p)
         }
     }
 }

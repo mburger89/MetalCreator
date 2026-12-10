@@ -76,5 +76,10 @@ enum MetalSourceDigests {
         "hex cells, cylinder": "8f7fd63613fcdf4f",
         "hex ridges, torus": "e8ba7d8a2d0def3f",
         "hex ridges flank 80 margin 0.1, plate": "13a51d22eaffb168",
+        "voronoi ridges, plate": "63954755236a73ed",
+        "voronoi cells, cylinder": "18ee487ac6a81c14",
+        "voronoi ridges, torus": "d1c7dcc48aa21608",
+        "voronoi ridges flank 80 margin 0.1, plate": "63954755236a73ed",
+        "voronoi cells, two cells round, cylinder": "18ee487ac6a81c14",
     ]
 }

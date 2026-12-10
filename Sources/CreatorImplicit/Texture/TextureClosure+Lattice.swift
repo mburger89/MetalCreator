@@ -95,3 +95,15 @@ extension TextureClosure {
         return (pattern, changes)
     }
 }
+
+extension TextureClosure {
+    /// V5 with periods (1, 1): the cells that go round a periodic coordinate become `cellsU` and `cellsV`, and the seeds are hashed
+    /// modulo them (V6). `changes` lists the size or the stretch.
+    public static func voronoi(size: Double, seed: Int, wall: Double, flank: Double, cells: Bool,
+                               turns: (first: Double?, second: Double?)) -> (pattern: VoronoiPattern, changes: [Change]) {
+        let closure = lattice(size: size, periods: (u: 1, v: 1), turns: turns)
+        let pattern = VoronoiPattern(size: closure.size, seed: seed, wall: wall, flank: flank, cells: cells,
+                                     scaleU: closure.scaleU, scaleV: closure.scaleV, cellsU: closure.cellsU, cellsV: closure.cellsV)
+        return (pattern, closure.change.map { [$0] } ?? [])
+    }
+}
