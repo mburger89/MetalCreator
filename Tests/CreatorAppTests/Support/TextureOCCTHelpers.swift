@@ -69,14 +69,15 @@ extension TextureOCCTRigging {
     func point(radius: Double, angle: Double, z: Double) -> Vector3 { Vector3(radius * cos(angle), radius * sin(angle), z) }
 
     func rig(_ make: (inout GraphBuilder) -> Node, tolerance: Double = 0.02, face choose: (FaceInfo) -> Bool,
-             images: ImageResolver = ImageResolver(), _ settings: [SocketName: ConstantValue] = [:]) async throws -> Rig {
+             evaluator: Evaluator? = nil, images: ImageResolver = ImageResolver(),
+             _ settings: [SocketName: ConstantValue] = [:]) async throws -> Rig {
         var builder = GraphBuilder()
         let part = make(&builder)
         let implicit = builder.add(ToImplicitNode.self, ["tolerance": .number(tolerance)])
         let texture = builder.add(TextureNode.self, settings)
         builder.wire(part, "solid", to: implicit, "solid")
         builder.wire(implicit, "implicit", to: texture, "body")
-        let solid = try self.part(try await evaluate(builder, part.id, images: images), part.id)
+        let solid = try self.part(try await evaluate(builder, part.id, with: evaluator, images: images), part.id)
         let found = solid.topology.faces.first(where: choose)
         let face = try #require(found)
         let pick = try #require(solid.topology.facePick(for: face.id))
