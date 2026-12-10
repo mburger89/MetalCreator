@@ -51,6 +51,8 @@ extension ImplicitCompiler.Generator {
             return try self.voronoi(voronoi, layer, at: p)
         case .image(let image):
             return try self.image(image, layer, at: p)
+        case .field(let grading):
+            return try self.field(grading, layer, at: p)
         }
     }
 }

@@ -6,6 +6,8 @@ public enum TexturePattern: Hashable, Sendable {
     case hex(HexPattern)
     case voronoi(VoronoiPattern)
     case image(ImagePattern)
+    /// A graded setting read at the point and held to 0 to 1 (V8); it reads none of the chart's coordinates.
+    case field(Grading)
 
     /// A bound on `|grad K|` per millimetre of (u, v), for a depth of at most `depthMagnitude`.
     public func reliefSlope(depthMagnitude: Double) -> Double {
@@ -15,6 +17,7 @@ public enum TexturePattern: Hashable, Sendable {
         case .voronoi(let voronoi): tan(voronoi.flank) * max(voronoi.scaleU, voronoi.scaleV)
         // V11: bilinear grey changes at most 1 per pixel along each axis, and the window at most 1 per pixel.
         case .image(let image): depthMagnitude * (2.0.squareRoot() + (image.tiled ? 0 : 1)) / image.pixel * max(image.scaleU, image.scaleV)
+        case .field: 0
         }
     }
 
@@ -22,6 +25,8 @@ public enum TexturePattern: Hashable, Sendable {
     public func spatialSlope(depthMagnitude: Double) -> Double {
         switch self {
         case .knurl, .hex, .voronoi, .image: 0
+        // V11: the field's own slope times the depth's magnitude (F = D̄ · field.slope).
+        case .field(let grading): depthMagnitude * grading.slope
         }
     }
 
@@ -35,6 +40,7 @@ public enum TexturePattern: Hashable, Sendable {
         case .voronoi(let voronoi):
             depthMagnitude > 0 ? min(voronoi.wall, depthMagnitude / tan(voronoi.flank)) / max(voronoi.scaleU, voronoi.scaleV) : nil
         case .image(let image): image.pixel / max(image.scaleU, image.scaleV)
+        case .field: nil
         }
     }
 }

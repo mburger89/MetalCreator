@@ -53,4 +53,16 @@ extension ImplicitCompiler.Generator {
         ].map { Float($0) }
         return declare("textureImage(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
     }
+
+    /// Field (V8): the depth, then the field's statements, then the layer's header, which is the common 13 integers and 5 floats
+    /// with nothing after them (the margin and two unit scales; a field reads no chart coordinates). The call gets the field's value,
+    /// which the library holds to 0 to 1.
+    mutating func field(_ grading: Grading, _ layer: TextureLayer, at p: String) throws(ImplicitCompileError) -> String {
+        texturePieces.formUnion([.frame, .field])
+        let depth = try self.grading(layer.depth, at: p)
+        let value = try self.grading(grading, at: p)
+        let (header, floats) = chartHeader(layer)
+        parameters += [layer.margin, 1, 1].map { Float($0) }
+        return declare("textureField(\(dialect.environment)\(header), \(floats), \(p), \(depth), \(value))")
+    }
 }

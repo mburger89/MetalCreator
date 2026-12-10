@@ -120,4 +120,10 @@ extension HLSLShaderLibrary {
         return textureWeight(h, f, p) * depth * value;
     }
     """
+
+    static let textureField = """
+    precise float textureField(int h, int f, float3 p, float depth, float value) {
+        return textureWeight(h, f, p) * depth * clamp(value, 0.0f, 1.0f);
+    }
+    """
 }

@@ -123,4 +123,11 @@ extension ImplicitShaderLibrary {
         return textureWeight(e, h, f, p) * depth * value;
     }
     """
+
+    /// Field (V8): the mask and fade times the depth times the field's value held to 0 to 1; `value` is the field at the point.
+    static let textureField = """
+    inline float textureField(const thread Env& e, int h, int f, float3 p, float depth, float value) {
+        return textureWeight(e, h, f, p) * depth * clamp(value, 0.0, 1.0);
+    }
+    """
 }

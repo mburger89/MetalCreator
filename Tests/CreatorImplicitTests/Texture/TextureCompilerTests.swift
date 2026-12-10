@@ -228,4 +228,41 @@ struct TextureCompilerTests {
         let different = ImplicitSolid.texture(plate.body, [first, second])
         #expect(try ImplicitCompiler.compile(different).images.count == picture.width * picture.height + 21)
     }
+
+    // MARK: Field (7d-2, Task 5)
+
+    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("field") }.map(\.name))
+    func aFieldCompilesToMSLAndHLSL(_ name: String) throws {
+        let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
+        guard case .texture(_, let layers) = solid else {
+            Issue.record("expected a texture")
+            return
+        }
+        let metal = try ImplicitCompiler.compile(solid)
+        let hlsl = try ImplicitCompiler.compileHLSL(solid)
+        #expect(Self.calls(metal.source, of: "textureField") == layers.count + 1)
+        #expect(Self.calls(hlsl.source, of: "textureField") == layers.count + 1)
+        for source in [metal.source, hlsl.source] {
+            #expect(source.contains("textureWeight("))
+            #expect(!source.contains("textureHex("))
+            #expect(!source.contains("textureKnurl("))
+            // The field's statements come before the call, which reads the last of them.
+            let call = try #require(source.range(of: "textureField(", options: .backwards))
+            let before = source[..<call.lowerBound]
+            #expect(before.contains("= dot(") || before.contains("fieldNoise"))
+        }
+        #expect(hlsl.source.contains("precise float textureField("))
+    }
+
+    @Test func aFieldsNumbersAreNotSource() throws {
+        let plate = SyntheticTexture.defaultPlate
+        func solid(seed: Int, scale: Double) -> ImplicitSolid {
+            TextureFixtures.fieldSolid(plate, grading: GPUFixtures.graded(.noise(seed: seed, scale: scale, octaves: 2), range: 0...1))
+        }
+        let (a, b) = (solid(seed: 5, scale: 4), solid(seed: 6, scale: 3))
+        #expect(try ImplicitCompiler.compile(a).source == ImplicitCompiler.compile(b).source)
+        #expect(try ImplicitCompiler.compileHLSL(a).source == ImplicitCompiler.compileHLSL(b).source)
+        #expect(try ImplicitCompiler.compile(a).parameters != ImplicitCompiler.compile(b).parameters
+                || ImplicitCompiler.compile(a).tables != ImplicitCompiler.compile(b).tables)
+    }
 }

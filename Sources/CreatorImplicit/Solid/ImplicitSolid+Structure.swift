@@ -33,7 +33,9 @@ extension ImplicitSolid {
         case .voronoi(let lattice):
             [lattice.thickness]
         case .texture(_, let layers):
-            layers.map(\.depth)
+            layers.flatMap { layer in
+                if case .field(let grading) = layer.pattern { [layer.depth, grading] } else { [layer.depth] }
+            }
         }
     }
 

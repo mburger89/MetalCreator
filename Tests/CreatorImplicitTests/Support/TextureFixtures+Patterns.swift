@@ -56,6 +56,22 @@ extension TextureFixtures {
         }
     }
 
+    /// A Field layer: the grading is held to 0 to 1 by the pattern, the depth multiplies it (V8).
+    static func fieldLayer(_ fixture: SyntheticTexture.Fixture, grading: Grading, depth: Double = 0.4, margin: Double = 1) -> TextureLayer {
+        TextureLayer(chart: fixture.chart, pattern: .field(grading), depth: .constant(depth), margin: margin)
+    }
+
+    static func fieldSolid(_ fixture: SyntheticTexture.Fixture, grading: Grading, depth: Double = 0.4,
+                           margin: Double = 1) -> ImplicitSolid {
+        .texture(fixture.body, [fieldLayer(fixture, grading: grading, depth: depth, margin: margin)])
+    }
+
+    /// −1 at x = −10 rising to 2 at x = 10 (0.5 at x = 0), over −1 to 2.
+    static var fieldRamp: Grading {
+        GPUFixtures.graded(.add(.constant(-1), .linearGradient(plane: Plane(origin: Vector3(-10, 0, 0), normal: .unitX, xAxis: .unitY),
+                                                                length: 20.0 / 3)), range: -1...2)
+    }
+
     static var patternAll: [(name: String, solid: ImplicitSolid)] {
         patternNames.compactMap { name in patternNamed(name).map { (name, $0.solid) } }
     }
@@ -66,6 +82,7 @@ extension TextureFixtures {
         "voronoi cells, two cells round, cylinder",
         "image untiled, plate", "image tiled, cylinder", "image untiled across the cut, cylinder", "image untiled, mirrored plate",
         "image on two layers, plate",
+        "field noise, plate", "field gradient past one, cylinder",
     ]
 
     static func patternNamed(_ name: String) -> (solid: ImplicitSolid, box: BoundingBox)? {
@@ -97,6 +114,22 @@ extension TextureFixtures {
         case "voronoi cells, two cells round, cylinder":
             let f = SyntheticTexture.defaultCylinder
             return (voronoiSolid(f, size: 31.4, seed: 5, wall: 0.4, flank: 45, cells: true, depth: -0.4), f.box)
+        default:
+            return fieldNamed(name)
+        }
+    }
+
+    /// The Field fixtures of `patternNamed`, then the Image ones.
+    private static func fieldNamed(_ name: String) -> (solid: ImplicitSolid, box: BoundingBox)? {
+        switch name {
+        case "field noise, plate":
+            let f = SyntheticTexture.defaultPlate
+            let noise = GPUFixtures.graded(.noise(seed: 5, scale: 4, octaves: 2), range: 0...1)
+            return (fieldSolid(f, grading: noise, depth: -0.4), f.box)
+        case "field gradient past one, cylinder":
+            let f = SyntheticTexture.defaultCylinder
+            let ramp = GPUFixtures.graded(.linearGradient(plane: .xy, length: 10), range: -2...2)
+            return (fieldSolid(f, grading: ramp, depth: 0.3), f.box)
         default:
             return imageNamed(name)
         }
@@ -137,6 +170,7 @@ extension TextureFixtures {
          ("voronoi ridges, torus", torusWrapPoints(cutting: true) + torusWrapPoints(cutting: false)),
          ("image tiled, cylinder", cylinderWrapPoints()),
          ("image untiled across the cut, cylinder", cylinderWrapPoints()),
+         ("field gradient past one, cylinder", cylinderWrapPoints()),
         ]
     }
 }
