@@ -31,3 +31,4 @@ bounds (…) to (…) mm" and `get_node` inputs carry `source` (wired, set, defa
   `tools/list`, `tools/call`, `resources/list`, `resources/read`; `JSONValue`), `MCPCatalogue` (the tools: `Tools/`), the socket transport (one small
   file per OS family) and `MCPBridge` (the `metalcreator-mcp` executable's logic). Tool errors are full sentences in the app's voice, returned
   with `isError: true`. Tests: `swift test --filter CreatorMCPTests`.
+`set_file` also takes a Texture's picture (7d-2): `AppDocumentSession.setFile` sends `TextureNode.typeID` through `model.setImageFile(url, on:embed:)` like an Image Field, and the tool's description and the refusal for any other node name it.

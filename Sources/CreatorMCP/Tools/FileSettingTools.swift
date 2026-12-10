@@ -8,8 +8,8 @@ import Foundation
         [
             MCPTool(
                 name: "set_file",
-                description: "Sets the file of an Image Field (a picture), an Import Mesh node (STL or 3MF) or an Import KiCad Board node "
-                    + "(linked only).",
+                description: "Sets the file of an Image Field or a Texture (a picture), an Import Mesh node (STL or 3MF) or an Import "
+                    + "KiCad Board node (linked only).",
                 inputSchema: .object([
                     "type": .string("object"),
                     "properties": .object([

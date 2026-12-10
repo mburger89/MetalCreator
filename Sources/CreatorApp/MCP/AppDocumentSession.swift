@@ -256,7 +256,7 @@ final class AppDocumentSession: DocumentSession {
         let model = model
         do {
             switch found.typeID {
-            case ImageFieldNode.typeID:
+            case ImageFieldNode.typeID, TextureNode.typeID:
                 try inner.performExternal { () throws(AppProblem) in try model.setImageFile(url, on: node, embed: embed) }
             case ImportMeshNode.typeID:
                 try inner.performExternal { () throws(AppProblem) in try model.setMeshFile(url, on: node, embed: embed) }
@@ -265,7 +265,9 @@ final class AppDocumentSession: DocumentSession {
             case ImportModelNode.typeID:
                 try inner.performExternal { () throws(AppProblem) in try model.setModelFile(url, on: node, embed: embed) }
             default:
-                return .refused("Only an Image Field, an Import Mesh, an Import Model or an Import KiCad Board node holds a file.")
+                return .refused(
+                    "Only an Image Field, a Texture, an Import Mesh, an Import Model or an Import KiCad Board node holds a file."
+                )
             }
             return .done(nil)
         } catch {
