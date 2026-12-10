@@ -49,6 +49,8 @@ extension ImplicitCompiler.Generator {
             return try self.hex(hex, layer, at: p)
         case .voronoi(let voronoi):
             return try self.voronoi(voronoi, layer, at: p)
+        case .image(let image):
+            return try self.image(image, layer, at: p)
         }
     }
 }

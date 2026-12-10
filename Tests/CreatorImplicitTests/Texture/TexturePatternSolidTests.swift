@@ -1,4 +1,5 @@
 import CreatorGeometry
+import CreatorGraph
 import Foundation
 import Testing
 @testable import CreatorImplicit
@@ -64,5 +65,35 @@ struct TexturePatternSolidTests {
         let body = plate.body.description
         #expect(TextureFixtures.voronoiSolid(plate, cells: false).description == "texture(\(body), voronoi ridges, 1 face)")
         #expect(TextureFixtures.voronoiSolid(plate, cells: true).description == "texture(\(body), voronoi cells, 1 face)")
+    }
+
+    // MARK: Image (7d-2, Task 4)
+
+    @Test func aPictureReadsTheSameWayOnAMirroredFace() throws {
+        let corner = try #require(GreyImage(width: 4, height: 4, pixels: (0..<16).map { $0 == 3 ? 65_535 : 0 }))
+        func solid(_ fixture: SyntheticTexture.Fixture) -> ImplicitSolid {
+            let pattern = ImagePattern(image: corner, width: 8, rotation: 0, offsetU: 0, offsetV: 0, tiled: false)
+            return .texture(fixture.body, [TextureLayer(chart: fixture.chart, pattern: .image(pattern), depth: .constant(0.4), margin: 1)])
+        }
+        let (plate, mirrored) = (solid(SyntheticTexture.defaultPlate), solid(SyntheticTexture.defaultMirroredPlate))
+        let random = SeededRandom(seed: 12, stream: 3)
+        for index in 0..<200 {
+            let p = Vector3(10 * random.unit(at: 2 * index) - 5, 10 * random.unit(at: 2 * index + 1) - 5, 0.9)
+            #expect(abs(evaluation.distance(plate, at: p) - evaluation.distance(mirrored, at: p)) < 1e-9)
+        }
+        let p = Vector3(3, 3, 0.9)
+        for textured in [plate, mirrored] {
+            let body = evaluation.distance(SyntheticTexture.defaultPlate.body, at: p)
+            #expect(abs(evaluation.distance(textured, at: p) - (body - 0.4)) < 1e-9)
+        }
+    }
+
+    @Test func theImageDescriptionSaysIfItIsTiled() throws {
+        let plate = SyntheticTexture.defaultPlate
+        let body = plate.body.description
+        let untiled = try #require(TextureFixtures.imageSolid(plate, width: 8, tiled: false))
+        let tiled = try #require(TextureFixtures.imageSolid(plate, width: 8, tiled: true))
+        #expect(untiled.description == "texture(\(body), image, 1 face)")
+        #expect(tiled.description == "texture(\(body), image tiled, 1 face)")
     }
 }

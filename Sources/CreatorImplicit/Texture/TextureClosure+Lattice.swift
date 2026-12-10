@@ -1,3 +1,4 @@
+import CreatorGraph
 import Foundation
 
 /// The closure of a lattice-like pattern (Hex, a tiled Image, Voronoi) round a face's periodic coordinates (V5).
@@ -105,5 +106,36 @@ extension TextureClosure {
         let pattern = VoronoiPattern(size: closure.size, seed: seed, wall: wall, flank: flank, cells: cells,
                                      scaleU: closure.scaleU, scaleV: closure.scaleV, cellsU: closure.cellsU, cellsV: closure.cellsV)
         return (pattern, closure.change.map { [$0] } ?? [])
+    }
+}
+
+extension TextureClosure {
+    /// V5 and V7 for Image. `typed` is the pattern as the node read it (scales 1, turns nil). Tiled on a face with a periodic
+    /// coordinate: the rotation snaps to a quarter turn, then `lattice` closes the width at periods (1, H/W) for an even quarter
+    /// or (H/W, 1) for an odd one. Untiled: the picture is left alone and `turns` become its wrapping turns, so it may not `fit`.
+    /// `changes` lists the snapped rotation first, then the size or the stretch.
+    public static func image(_ typed: ImagePattern,
+                             turns: (first: Double?, second: Double?)) -> (pattern: ImagePattern, changes: [Change]) {
+        guard typed.tiled else {
+            let wrapped = ImagePattern(image: typed.image, width: typed.width, rotation: typed.rotation, offsetU: typed.offsetU,
+                                       offsetV: typed.offsetV, tiled: false, scaleU: typed.scaleU, scaleV: typed.scaleV,
+                                       turnU: turns.first, turnV: turns.second)
+            return (wrapped, [])
+        }
+        var changes: [Change] = []
+        var turned = typed.rotation
+        if turns.first != nil || turns.second != nil {
+            let snap = quarterTurn(typed.rotation)
+            turned = snap.radians
+            if snap.snapped { changes.append(.pictureRotation(snap.radians)) }
+        }
+        let ratio = Double(typed.image.height) / Double(typed.image.width)
+        let odd = Int((turned / (Double.pi / 2)).rounded()) % 2 != 0
+        let periods = odd ? (u: ratio, v: 1.0) : (u: 1.0, v: ratio)
+        let closure = lattice(size: typed.width, periods: periods, turns: turns)
+        if let change = closure.change { changes.append(change) }
+        let pattern = ImagePattern(image: typed.image, width: closure.size, rotation: turned, offsetU: typed.offsetU,
+                                   offsetV: typed.offsetV, tiled: true, scaleU: closure.scaleU, scaleV: closure.scaleV)
+        return (pattern, changes)
     }
 }

@@ -98,4 +98,29 @@ extension ImplicitShaderLibrary {
         return textureWeight(e, h, f, p) * textureWallRelief(w, depth, e.P[f + 6], e.P[f + 7], e.I[h + 13]);
     }
     """
+
+    /// Image (V7): the picture read at the pattern's (x, y) turned by (c, sn) = (cos r, sin r), wrapped into one turn when the
+    /// coordinate is periodic (a turn of 0 is open), with the window that falls over one pixel outside an untiled picture
+    /// (`e.I[h + 16]`: 0 tiled, 1 untiled; the same number `imageValue` reads as its edge mode).
+    static let textureImage = """
+    inline float textureImage(const thread Env& e, int h, int f, float3 p, float depth) {
+        float2 q = textureUV(e, h, f, p);
+        float x0 = q.x - e.P[f + 9], y0 = q.y - e.P[f + 10];
+        float tu = e.P[f + 11], tv = e.P[f + 12];
+        if (e.I[h + 16] != 0) {
+            if (tu > 0.0) { x0 = x0 - tu * floor(x0 / tu + 0.5); }
+            if (tv > 0.0) { y0 = y0 - tv * floor(y0 / tv + 0.5); }
+        }
+        float x = x0 * e.P[f + 7] + y0 * e.P[f + 8];
+        float y = y0 * e.P[f + 7] - x0 * e.P[f + 8];
+        float pu = x / e.P[f + 5] + 0.5, pv = 0.5 - y / e.P[f + 6];
+        float value = imageValue(e, h + 13, pu, pv);
+        if (e.I[h + 16] != 0) {
+            float w = float(e.I[h + 14]), ht = float(e.I[h + 15]);
+            float outside = max(max(0.0, -pu * w), max(pu * w - w, max(-pv * ht, pv * ht - ht)));
+            value = value * max(0.0, 1.0 - outside);
+        }
+        return textureWeight(e, h, f, p) * depth * value;
+    }
+    """
 }

@@ -94,4 +94,30 @@ extension HLSLShaderLibrary {
         return textureWeight(h, f, p) * textureWallRelief(w, depth, P(f + 6), P(f + 7), I(h + 13));
     }
     """
+
+    static let textureImage = """
+    precise float textureImage(int h, int f, float3 p, float depth) {
+        precise float2 q = textureUV(h, f, p);
+        precise float x0 = q.x - P(f + 9);
+        precise float y0 = q.y - P(f + 10);
+        precise float tu = P(f + 11);
+        precise float tv = P(f + 12);
+        if (I(h + 16) != 0) {
+            if (tu > 0.0f) { x0 = x0 - tu * floor(x0 / tu + 0.5f); }
+            if (tv > 0.0f) { y0 = y0 - tv * floor(y0 / tv + 0.5f); }
+        }
+        precise float x = x0 * P(f + 7) + y0 * P(f + 8);
+        precise float y = y0 * P(f + 7) - x0 * P(f + 8);
+        precise float pu = x / P(f + 5) + 0.5f;
+        precise float pv = 0.5f - y / P(f + 6);
+        precise float value = imageValue(h + 13, pu, pv);
+        if (I(h + 16) != 0) {
+            precise float w = float(I(h + 14));
+            precise float ht = float(I(h + 15));
+            precise float outside = max(max(0.0f, -pu * w), max(pu * w - w, max(-pv * ht, pv * ht - ht)));
+            value = value * max(0.0f, 1.0f - outside);
+        }
+        return textureWeight(h, f, p) * depth * value;
+    }
+    """
 }

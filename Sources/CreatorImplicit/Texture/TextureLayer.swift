@@ -36,3 +36,10 @@ public struct TextureLayer: Hashable, Sendable {
     /// The pattern's smallest feature in millimetres.
     public var finestDetail: Double? { pattern.finestDetail(depthMagnitude: depth.magnitude) }
 }
+
+extension TextureLayer {
+    /// The pixels an Image layer holds (V9: 2 bytes each in the node's picture, counted per layer as the field's `.image` is).
+    var pictureBytes: Int {
+        if case .image(let image) = pattern { image.image.byteCount } else { 0 }
+    }
+}

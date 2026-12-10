@@ -30,4 +30,27 @@ extension ImplicitCompiler.Generator {
         ].map { Float($0) }
         return declare("textureVoronoi(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
     }
+
+    /// Image: the integers get `[where the picture starts in the images, its width, its height, edges (0 tiled, 1 untiled)]`, laid out
+    /// for `imageValue`, and the floats `[width, height, cos r, sin r, offsetU, offsetV, turnU or 0, turnV or 0]`, after the margin and
+    /// scales. A picture already in the tree keeps its place instead of being appended again (F20).
+    mutating func image(_ pattern: ImagePattern, _ layer: TextureLayer, at p: String) throws(ImplicitCompileError) -> String {
+        texturePieces.formUnion([.frame, .image])
+        let depth = try grading(layer.depth, at: p)
+        let (header, floats) = chartHeader(layer)
+        let start: Int32
+        if let stored = textureImages[pattern.image] {
+            start = stored
+        } else {
+            start = Int32(images.count)
+            images += pattern.image.pixels.map(Float.init)
+            textureImages[pattern.image] = start
+        }
+        integers += [start, Int32(pattern.image.width), Int32(pattern.image.height), pattern.tiled ? 0 : 1]
+        parameters += [layer.margin, pattern.scaleU * layer.chart.handedness, pattern.scaleV,
+                       pattern.width, pattern.height, cos(pattern.rotation), sin(pattern.rotation), pattern.offsetU, pattern.offsetV,
+                       pattern.turnU ?? 0, pattern.turnV ?? 0,
+        ].map { Float($0) }
+        return declare("textureImage(\(dialect.environment)\(header), \(floats), \(p), \(depth))")
+    }
 }

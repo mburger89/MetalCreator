@@ -1,4 +1,5 @@
 import CreatorGeometry
+import CreatorGraph
 import Foundation
 import Testing
 @testable import CreatorImplicit
@@ -162,5 +163,69 @@ struct TextureCompilerTests {
         ])
         #expect(try ImplicitCompiler.compile(closed).source == ImplicitCompiler.compile(openOnCylinder).source)
         #expect(try ImplicitCompiler.compileHLSL(closed).source == ImplicitCompiler.compileHLSL(openOnCylinder).source)
+    }
+
+    // MARK: Image (7d-2, Task 4)
+
+    private static var imageNames: [String] { TextureFixtures.patternAll.filter { $0.name.hasPrefix("image") }.map(\.name) }
+
+    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("image") }.map(\.name))
+    func anImageCompilesToMSLAndHLSL(_ name: String) throws {
+        let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
+        guard case .texture(_, let layers) = solid else {
+            Issue.record("expected a texture")
+            return
+        }
+        let metal = try ImplicitCompiler.compile(solid)
+        let hlsl = try ImplicitCompiler.compileHLSL(solid)
+        #expect(Self.calls(metal.source, of: "textureImage") == layers.count + 1)
+        #expect(Self.calls(hlsl.source, of: "textureImage") == layers.count + 1)
+        for source in [metal.source, hlsl.source] {
+            #expect(source.contains("textureWeight("))
+            #expect(source.contains("imageValue("))
+            #expect(!source.contains("textureHex("))
+            #expect(!source.contains("textureKnurl("))
+        }
+        #expect(hlsl.source.contains("precise float textureImage("))
+    }
+
+    @Test func imageNumbersAndPicturesAreNotSource() throws {
+        let plate = SyntheticTexture.defaultPlate
+        let other = try #require(GreyImage(width: 3, height: 7, pixels: (0..<21).map { UInt16($0 * 3_001) }))
+        let a = try #require(TextureFixtures.imageSolid(plate, width: 12, rotation: 30, offsetU: 2, offsetV: -1, tiled: false))
+        let b = try #require(TextureFixtures.imageSolid(plate, image: other, width: 5, rotation: 80, offsetU: -3, offsetV: 4, tiled: true,
+                                                        depth: -0.2))
+        #expect(try ImplicitCompiler.compile(a).source == ImplicitCompiler.compile(b).source)
+        #expect(try ImplicitCompiler.compileHLSL(a).source == ImplicitCompiler.compileHLSL(b).source)
+        #expect(try ImplicitCompiler.compile(a).parameters != ImplicitCompiler.compile(b).parameters)
+        #expect(try ImplicitCompiler.compile(a).images != ImplicitCompiler.compile(b).images)
+        // Turns on a cylinder are numbers too.
+        let cylinder = SyntheticTexture.defaultCylinder
+        let across = try #require(TextureFixtures.patternNamed("image untiled across the cut, cylinder")?.solid)
+        let open = try #require(TextureFixtures.imageSolid(cylinder, width: 8, tiled: false))
+        #expect(try ImplicitCompiler.compile(across).source == ImplicitCompiler.compile(open).source)
+        #expect(try ImplicitCompiler.compileHLSL(across).source == ImplicitCompiler.compileHLSL(open).source)
+    }
+
+    @Test func aPictureIsStoredOncePerTree() throws {
+        let picture = try #require(GPUFixtures.picture)
+        let shared = try #require(TextureFixtures.patternNamed("image on two layers, plate")?.solid)
+        let program = try ImplicitCompiler.compile(shared)
+        #expect(program.images.count == picture.width * picture.height)
+        // Both layers' integers at h + 13 hold the same offset: the layers' headers are 13 integers plus the pattern's 4 apart.
+        let ints = program.integers
+        let starts = (0..<(ints.count - 3)).filter { index in
+            ints[index] == 0 && ints[index + 1] == Int32(picture.width) && ints[index + 2] == Int32(picture.height)
+                && ints[index + 3] == 1
+        }
+        #expect(starts.count == 2)
+        // Two different pictures are both stored.
+        let other = try #require(GreyImage(width: 3, height: 7, pixels: (0..<21).map { UInt16($0 * 3_001) }))
+        let plate = SyntheticTexture.defaultPlate
+        let side = SyntheticTexture.defaultPlateSide
+        let first = TextureFixtures.imageLayer(plate, image: picture, width: 12)
+        let second = TextureFixtures.imageLayer(side, image: other, width: 6)
+        let different = ImplicitSolid.texture(plate.body, [first, second])
+        #expect(try ImplicitCompiler.compile(different).images.count == picture.width * picture.height + 21)
     }
 }

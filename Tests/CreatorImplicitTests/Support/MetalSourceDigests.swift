@@ -81,5 +81,10 @@ enum MetalSourceDigests {
         "voronoi ridges, torus": "d1c7dcc48aa21608",
         "voronoi ridges flank 80 margin 0.1, plate": "63954755236a73ed",
         "voronoi cells, two cells round, cylinder": "18ee487ac6a81c14",
+        "image untiled, plate": "07e1c0e164cf0289",
+        "image on two layers, plate": "a9af62b62fa9e755",
+        "image tiled, cylinder": "bf1d1aec1bb35842",
+        "image untiled across the cut, cylinder": "bf1d1aec1bb35842",
+        "image untiled, mirrored plate": "07e1c0e164cf0289",
     ]
 }
