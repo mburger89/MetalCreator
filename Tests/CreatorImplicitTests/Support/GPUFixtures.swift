@@ -50,6 +50,7 @@ enum GPUFixtures {
             .remap(.distance(.point(Vector3(-2, 0, 4)), signed: false), fromLow: 0, fromHigh: 20, toLow: 1.5, toHigh: 0.5, clamped: false),
             width: 0.7)
         var fixtures = ImplicitFixtures.all + LatticeFixtures.mappedAll + LatticeFixtures.faceOutsideAll
+        fixtures += TextureFixtures.all
         fixtures += [
             ("noise offset", .offset(sphere, distance: graded(stretched))),
             ("noise tile image", .shell(sphere, thickness: graded(.add(.constant(0.5), picture.map {

@@ -15,9 +15,12 @@ public struct FaceParametrization: Hashable, Sendable {
     public var vPeriod: Double?
     /// True when the surface has a degenerate edge, a pole or an apex, which is singular for any parametrization.
     public var hasDegenerateEdge: Bool
+    /// The largest anisotropy of the parametrization over the face: the ratio of the larger to the smaller singular value of
+    /// [∂S/∂u ÷ uScale, ∂S/∂v ÷ vScale] on a grid, leaving out singular samples (over `FaceChart.stretchLimit`). 1 for a plane.
+    public var largestStretch: Double
 
     public init(kind: SurfaceKind, uMid: Double, vMid: Double, uScale: Double, vScale: Double, uPeriod: Double? = nil,
-                vPeriod: Double? = nil, hasDegenerateEdge: Bool = false) {
+                vPeriod: Double? = nil, hasDegenerateEdge: Bool = false, largestStretch: Double = 1) {
         self.kind = kind
         self.uMid = uMid
         self.vMid = vMid
@@ -26,6 +29,7 @@ public struct FaceParametrization: Hashable, Sendable {
         self.uPeriod = uPeriod
         self.vPeriod = vPeriod
         self.hasDegenerateEdge = hasDegenerateEdge
+        self.largestStretch = largestStretch
     }
 }
 

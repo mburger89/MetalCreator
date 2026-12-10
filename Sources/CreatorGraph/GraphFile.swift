@@ -35,8 +35,9 @@ public struct GraphFile: Sendable, Codable, Equatable {
     /// 19: DR-3's section, detail and auxiliary views (`derivation`, `letter`); a version-18 reader cannot decode the new view kinds.
     /// 20: DR-4's datum feature symbols, feature control frames and surface texture symbols (`AnnotationKind`), `AnnotationFigure.attachment` and a sheet's `notes`; a version-19 reader cannot decode the new annotation kinds.
     /// 21: DR-5's assembly views (`DrawingView.assembly`), part anchors (`AnchorTarget.onPart`), balloons, parts lists and revision tables (`AnnotationKind`), the drawing's `items` and `partNames` and a title block's `logo`; a version-20 reader cannot decode the new anchors and kinds.
-    /// Files 1 to 20 open unchanged and are written as 21.
-    public static let currentFormatVersion = 21
+    /// 22: the Texture node's `textureFaces` setting (`ConstantValue.facePicks`); a version-21 reader cannot decode the kind.
+    /// Files 1 to 21 open unchanged and are written as 22.
+    public static let currentFormatVersion = 22
 
     public var formatVersion: Int
     public var graph: Graph

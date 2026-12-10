@@ -10,6 +10,10 @@ enum Bench {
     /// True when the environment asks for the benchmarks.
     static let isRequested = ProcessInfo.processInfo.environment["METALCREATOR_BENCH"] == "1"
 
+    /// True when the environment asks for the acceptance step (`METALCREATOR_ACCEPTANCE=1`): the small knurled handle's export, which CI runs
+    /// alone after the parallel suite (its CPU load starved time-limited tests in the same run), and `scripts/linux-test.sh acceptance` sets.
+    static let isAcceptanceRequested = ProcessInfo.processInfo.environment["METALCREATOR_ACCEPTANCE"] == "1"
+
     /// True in a release (optimized) build of the tests.
     static var isRelease: Bool {
         #if DEBUG

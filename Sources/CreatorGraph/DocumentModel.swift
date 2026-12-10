@@ -161,6 +161,10 @@ public final class DocumentModel {
     /// the distances a node measured.
     public var fieldDistances: FieldDistanceCache { evaluator.fieldDistances }
 
+    /// An evaluator for a run that is not the viewport's (an export): a copy of the document's with its cached results, so the nodes
+    /// upstream of a Mesh node are not evaluated again, and what the run caches stays out of the document's.
+    public func exportEvaluator() async -> Evaluator { await evaluator.forked() }
+
     public var canUndo: Bool { undoStack.canUndo }
     public var canRedo: Bool { undoStack.canRedo }
     /// The names of the steps Undo would take back ("Add Note") and Redo re-apply, or `nil` with none.

@@ -114,6 +114,14 @@ jobs:
           OCCT_IMAGE: metalcreator-occt:latest
           SHADERCROSS_IMAGE: metalcreator-shadercross:latest
         run: scripts/linux-test.sh all
+      - name: Acceptance (the small knurled handle, alone after the parallel suite)
+        working-directory: MetalCreator
+        # Its CPU load starved time-limited tests in the main run (Windows run 47491320088), so it has a step of its own: exit 0, one
+        # "Test run with" line, the test's own "passed" line, no "recorded an issue" or "failed after" (scripts/linux-test.sh acceptance).
+        env:
+          OCCT_IMAGE: metalcreator-occt:latest
+          SHADERCROSS_IMAGE: metalcreator-shadercross:latest
+        run: scripts/linux-test.sh acceptance
       - name: Package (tarball and AppImage), each checked in a clean Ubuntu
         working-directory: MetalCreator
         env:
@@ -307,6 +315,29 @@ jobs:
             exit 1
           }
           "Windows: PASS ($runs 'Test run with' lines)"
+      - name: Acceptance (the small knurled handle, alone after the parallel suite)
+        id: acceptance
+        working-directory: MetalCreator
+        # Runs even when Test is red, so one run reports both. Its CPU load starved time-limited tests when it ran in the parallel
+        # suite (run 47491320088), so it has a step of its own. Pass: exit 0, one "Test run with" line, the test's own "passed" line
+        # (a skipped test prints "skipped"), and no "recorded an issue" or "failed after" line. The Test step's verdict above is unchanged.
+        if: ${{ !cancelled() }}
+        run: |
+          $flags = @("-Xcc", "-I$env:SDL3_INCLUDE", "-Xswiftc", "-L$env:SDL3_LIB", "-Xlinker", "/STACK:16777216") +
+                   @(Get-Content "$env:RUNNER_TEMP\accesskit-flags.txt")
+          $log = "$env:RUNNER_TEMP\acceptance.log"
+          $env:METALCREATOR_ACCEPTANCE = "1"
+          swift test @flags --filter KnurledHandleAcceptanceTests 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          Remove-Item Env:METALCREATOR_ACCEPTANCE
+          $text = Get-Content $log -Raw
+          $runs = ([regex]::Matches($text, "Test run with")).Count
+          $passed = $text -match "Test theSmallKnurledHandleExportsAsTheSpecAsks\(\) passed"
+          if ($code -ne 0 -or $text -match "recorded an issue|failed after" -or $runs -ne 1 -or -not $passed) {
+            Write-Error "Windows acceptance: FAIL (exit $code, $runs of 1 'Test run with' lines, small handle passed: $passed)"
+            exit 1
+          }
+          "Windows acceptance: PASS (the small knurled handle passed; $runs 'Test run with' line)"
       - name: Self-test and launch smoke
         id: smoke
         working-directory: MetalCreator

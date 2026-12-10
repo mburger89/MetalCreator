@@ -2,7 +2,7 @@
 # Builds and tests MetalCreator on Linux in Docker (OrbStack on this Mac runs aarch64 containers; CI runs the same script
 # on x86_64 and aarch64 runners). Cross-platform spec 2.5, 2.6.
 #
-#   scripts/linux-test.sh [build|test|smoke|package|kernels|all] [swift test arguments]    default: all
+#   scripts/linux-test.sh [build|test|acceptance|smoke|package|kernels|all] [swift test arguments]    default: all
 #     build   swift build
 #     test    swift test, judged by the pass rule below. Arguments after `test` (for example `--filter CreatorOCCTTests`) go to
 #             swift test and switch the count rule off: only the exit code and the issue lines are judged.
@@ -13,6 +13,9 @@
 #             each run in a clean ubuntu:24.04 (no Swift, no /opt/occt, no MetalUI checkout, no FUSE) and must pass --version and
 #             --self-test there (the AppImage with --appimage-extract-and-run); the desktop entry is validated
 #     all     build, test and smoke, in that order (not package: a release build is slow)
+#     acceptance  the small knurled handle's acceptance test alone (METALCREATOR_ACCEPTANCE=1, swift test --filter KnurledHandleAcceptanceTests),
+#             after `test`, reusing its build: its CPU load starved time-limited tests when it ran in the parallel suite. Passes only with
+#             exit 0, exactly one "Test run with" line, the test's own "passed" line (a skipped one prints "skipped"), and no "recorded an issue" or "failed after" line
 #     kernels exports the implicit engine's generated HLSL kernels and compiles them offline into .build/generated-kernels (plan xp-c; until MetalUI XP-G25)
 #   scripts/linux-test.sh clean                     removes this track's build volume
 #
@@ -211,12 +214,27 @@ do_test() {
     echo "Linux: PASS ($runs 'Test run with' lines, ${tests:-0} tests; log: $LOG)"
 }
 
+do_acceptance() {
+    local status=0 clean runs
+    DOCKER_EXTRA="-e METALCREATOR_ACCEPTANCE=1 ${DOCKER_EXTRA:-}" in_container "swift test --scratch-path /build --filter KnurledHandleAcceptanceTests" 2>&1 | tee "$LOG" || status=$?
+    clean=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG")
+    runs=$(grep -c "Test run with" <<<"$clean" || true)
+    # The run line counts the bench-gated full handle too ("2 tests"), so the proof that the small one ran is its own "passed" line.
+    if [ "$status" -ne 0 ] || grep -qE "recorded an issue|failed after" <<<"$clean" || [ "$runs" -ne 1 ] \
+        || ! grep -qE "Test theSmallKnurledHandleExportsAsTheSpecAsks\(\) passed" <<<"$clean"; then
+        echo "Linux acceptance: FAIL (exit $status, $runs of 1 'Test run with' lines, or the small handle did not pass; log: $LOG)" >&2
+        return 1
+    fi
+    echo "Linux acceptance: PASS (the small knurled handle passed; log: $LOG)"
+}
+
 case $step in
     build) do_build ;;
     test) do_test ;;
+    acceptance) do_acceptance ;;
     smoke) do_smoke ;;
     kernels) compile_kernels ;;
     package) do_package ;;
     all) do_build && do_test && do_smoke ;;
-    *) echo "usage: scripts/linux-test.sh [build|test|smoke|package|kernels|all|clean]" >&2; exit 64 ;;
+    *) echo "usage: scripts/linux-test.sh [build|test|acceptance|smoke|package|kernels|all|clean]" >&2; exit 64 ;;
 esac

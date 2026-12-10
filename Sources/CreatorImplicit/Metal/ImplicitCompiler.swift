@@ -62,6 +62,8 @@ public enum ImplicitCompiler {
         var tables: [Int32] = []
         var pool: [Float] = []
         var images: [Float] = []
+        /// Whether a layer of a texture was written, so the library carries `textureKnurl`.
+        var usesTextures = false
         var variables = 0
         var registered: [ObjectIdentifier: (integers: Int, parameters: Int)] = [:]
 
@@ -152,12 +154,10 @@ public enum ImplicitCompiler {
                 let (levelName, slopeName) = (number(level), number(maxSlope))
                 let (centre, half) = (vector(region.center), vector(region.size * 0.5))
                 return declare("max((\(value) - \(levelName)) / \(slopeName), regionDistance(\(p), \(centre), \(half)))")
-            case .tpms(let lattice):
-                return try tpms(lattice, at: p)
-            case .struts(let lattice):
-                return try struts(lattice, at: p)
-            case .voronoi(let lattice):
-                return try voronoi(lattice, at: p)
+            case .tpms(let lattice): return try tpms(lattice, at: p)
+            case .struts(let lattice): return try struts(lattice, at: p)
+            case .texture(let base, let layers): return try texture(base, layers, at: p)
+            case .voronoi(let lattice): return try voronoi(lattice, at: p)
             }
         }
 

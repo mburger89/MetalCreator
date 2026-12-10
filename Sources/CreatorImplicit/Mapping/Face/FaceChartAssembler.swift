@@ -66,12 +66,12 @@ public enum FaceChartAssembler {
     }
 
     /// The length of a radian of a periodic coordinate in millimetres: the turn over 2π; 1 for a coordinate that is not periodic.
-    private static func turn(_ period: Double?, _ scale: Double) -> Double {
+    static func turn(_ period: Double?, _ scale: Double) -> Double {
         period.map { $0 * scale / (2 * Double.pi) } ?? 1
     }
 
     /// A coordinate in its stored form.
-    private struct Encoded {
+    struct Encoded {
         var primary: [Float]
         var sine: [Float]?
 
@@ -80,7 +80,7 @@ public enum FaceChartAssembler {
         }
     }
 
-    private static func encode(_ values: [Double], middle: Double, period: Double?, scale: Double) -> Encoded {
+    static func encode(_ values: [Double], middle: Double, period: Double?, scale: Double) -> Encoded {
         guard let period else { return Encoded(primary: values.map { Float(($0 - middle) * scale) }, sine: nil) }
         let angles = values.map { 2 * Double.pi * ($0 - middle) / period }
         return Encoded(primary: angles.map { Float(cos($0)) }, sine: angles.map { Float(sin($0)) })

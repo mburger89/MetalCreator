@@ -68,6 +68,34 @@ struct SignedDistanceMeshTests {
         #expect(near(mesh.signedDistance(at: Vector3(2, 0.5, 0.5)), 1))
     }
 
+    /// Two tetrahedra share the edge 0-1 (as welding pinches a surface where two vertices a float's last digit apart merge): four faces meet
+    /// on it, two running each way.
+    static let pinchPositions = [
+        Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(0, -1, 0), Vector3(0, 0, -1),
+    ]
+    static let pinchTriangles: [UInt32] = [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2, 0, 4, 1, 0, 1, 5, 1, 4, 5, 0, 5, 4]
+
+    @Test func aPinchedEdgeIsClosedOnlyWhenAskedFor() throws {
+        let mesh = try SignedDistanceMesh(positions: Self.pinchPositions, indices: Self.pinchTriangles, allowsPinchedEdges: true)
+        #expect(mesh.isInside(Vector3(0.1, 0.1, 0.1)) && mesh.isInside(Vector3(0.1, -0.1, -0.1)))
+        #expect(!mesh.isInside(Vector3(0.1, 0.5, -0.5)) && !mesh.isInside(Vector3(3, 0, 0)))
+        #expect(mesh.windingNumber(at: Vector3(0.1, 0.1, 0.1)) > 0.9)
+        #expect(throws: MeshDistanceError.notClosed) {
+            try SignedDistanceMesh(positions: Self.pinchPositions, indices: Self.pinchTriangles)
+        }
+    }
+
+    @Test func anUnbalancedEdgeIsRefusedEitherWay() {
+        // One face of the second tetrahedron is turned round, so edge 0-1 has three faces one way and one the other.
+        var triangles = Self.pinchTriangles
+        triangles.swapAt(13, 14)
+        for allowed in [false, true] {
+            #expect(throws: MeshDistanceError.notClosed) {
+                try SignedDistanceMesh(positions: Self.pinchPositions, indices: triangles, allowsPinchedEdges: allowed)
+            }
+        }
+    }
+
     @Test func aFlippedFaceIsRefused() {
         var triangles = MeshFixtures.cube.triangles
         triangles.swapAt(1, 2)
