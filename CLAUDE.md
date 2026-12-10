@@ -61,6 +61,10 @@ bytes for every platform) and `AppTestImages` (plain Swift). Pass
 rules: macOS, Linux and Windows, exit 0 and 16 "Test run with" lines (`CreatorOCCTTests` joined Linux and Windows in xp-2;
 `CreatorImplicitTests` joined in 7c; a shim, kernel or test that needs OpenCascade is no longer gated by `canImport(CreatorOCCT)`
 alone: one that also needs Metal says `canImport(Metal) && canImport(CreatorOCCT)`), and none may print "recorded an issue" or "failed after".
+The small knurled handle's acceptance test (`KnurledHandleAcceptanceTests`, about 35 s on a Mac, minutes under CI's software rendering) is skipped by a plain
+`swift test`, so those 16 lines and that rule stay as they are: a CI step of its own runs it after the main test step on Linux (`scripts/linux-test.sh acceptance`) and
+Windows, with `METALCREATOR_ACCEPTANCE=1`, so its CPU load cannot starve the time-limited tests of the parallel run (Windows run 47491320088). That step passes on
+exit 0, exactly one "Test run with" line, the test's own "passed" line, and neither "recorded an issue" nor "failed after"; its verdict is separate ("Windows acceptance: PASS", "Linux acceptance: PASS").
 
 ## Rules
 
@@ -97,6 +101,8 @@ swift test --filter CreatorOCCTTests         # kernel conformance + naming stabi
 swift test --filter 'CreatorGraphTests.EvaluatorTests/wiredValuesFlowDownstream'   # one test
 swift test --filter CreatorNodesTests        # node definitions through the real Evaluator (OCCT where geometry matters)
 swift test --filter BracketAcceptanceTests   # the §7.2 bracket, headless
+METALCREATOR_ACCEPTANCE=1 swift test --filter KnurledHandleAcceptanceTests   # the small knurled handle's export (surface textures §8); a plain swift test skips it; CI runs it as its own step
+scripts/linux-test.sh acceptance           # the same on Linux in Docker, after `test` (reuses its build volume); the pass rule is in the notes above
 swift test --filter CreatorDrawingTests         # drawings: model, styles, sheet geometry, projection cache, composer, PDF and DXF writers
 swift test --filter CreatorDrawingEditorTests   # the drawing editor model and its views
 swift test --filter CreatorViewportTests   # viewport model, maths, the HLSL struct sizes, the build's shaders (Linux, Windows) and the offscreen render and ID passes (a GPU: Metal, or SDL_GPU on Linux and Windows)

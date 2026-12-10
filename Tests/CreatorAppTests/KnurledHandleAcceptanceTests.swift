@@ -13,7 +13,8 @@ import Testing
 /// 0.4 mm deep and its ends untouched. The grooves are counted on a section of the exported mesh (plan F7).
 ///
 /// The full Ø20 × 40 handle at 0.05 mm is 4.5 million triangles (over 20 minutes in a debug build on a loaded Mac), so it is a release-only
-/// check, run on request with the benchmarks (`scripts/bench.sh KnurledHandleAcceptanceTests`); the default run, on every platform, checks the same
+/// check, run on request with the benchmarks (`scripts/bench.sh KnurledHandleAcceptanceTests`); the acceptance step (`METALCREATOR_ACCEPTANCE=1 swift test --filter KnurledHandleAcceptanceTests`, which CI runs
+/// alone after the main suite on every platform, and a plain `swift test` skips) checks the same
 /// properties on the small Ø10 × 10 handle at 0.1 mm (Errata, Task 12). The small handle's tolerances are the full one's, scaled with the resolution where they are limited by it: the least and greatest radius within 0.1 mm
 /// (0.05 at 0.05) and an end vertex within 0.04 mm of the body (0.02 at 0.05).
 @MainActor
@@ -52,7 +53,8 @@ struct KnurledHandleAcceptanceTests {
         print("BENCH knurled handle: all checks done at \(ContinuousClock.now - start)")
     }
 
-    @Test(.timeLimit(.minutes(10))) func theSmallKnurledHandleExportsAsTheSpecAsks() async throws {
+    @Test(.enabled(if: Bench.isAcceptanceRequested, "set METALCREATOR_ACCEPTANCE=1 (CI's acceptance step)"), .timeLimit(.minutes(10)))
+    func theSmallKnurledHandleExportsAsTheSpecAsks() async throws {
         let handle = try await SmallHandle.get()
         let (mesh, body) = try await exported(handle, resolution: 0.1)
         // A groove is a run under 0.275 mm below the surface. The ridge between neighbouring grooves peaks 0.252 mm above the floor whatever the

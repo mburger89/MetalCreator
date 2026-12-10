@@ -27,6 +27,21 @@ struct CIPinTests {
         #expect(!guide.contains("(11 \"Test run with\" lines)"), "the linux-test.sh line says twelve")
     }
 
+    /// The small knurled handle's acceptance runs in a step of its own after the main test step (its CPU load starved time-limited
+    /// tests in the parallel run), gated by the same switch the test reads, and the Windows verdict of the main run is unchanged.
+    @Test func theAcceptanceHasAStepOfItsOwnOnEveryPlatform() throws {
+        let workflow = try Self.text(".github/workflows/xp.yml")
+        #expect(workflow.contains("run: scripts/linux-test.sh acceptance\n"))
+        #expect(workflow.contains(#"$env:METALCREATOR_ACCEPTANCE = "1""#))
+        #expect(workflow.contains("swift test @flags --filter KnurledHandleAcceptanceTests"))
+        #expect(workflow.contains("\"Windows: PASS ($runs 'Test run with' lines)\"\n"))
+        #expect(workflow.contains("\"Windows acceptance: PASS"))
+        let script = try Self.text("scripts/linux-test.sh")
+        #expect(script.contains("-e METALCREATOR_ACCEPTANCE=1"))
+        #expect(script.contains("--filter KnurledHandleAcceptanceTests"))
+        #expect(script.contains("acceptance) do_acceptance ;;"))
+    }
+
     /// Review focus: the vcpkg manifest and the workflow name the same vcpkg commit, or the cache key and the build disagree.
     @Test func theWindowsManifestsBaselineIsTheWorkflowsVcpkgCommit() throws {
         let workflow = try Self.text(".github/workflows/xp.yml")
