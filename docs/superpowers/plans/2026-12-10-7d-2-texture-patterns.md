@@ -50,8 +50,8 @@ Each ruling reads: Ruling: what it decides — why — the cost if it is wrong.
   - `offsetU` and `offsetV` (mm, 0; hint −50 to 50; any finite value).
   - `field` (`.field`, `optional: true`, no default).
 
-  `wall` and `flank` outside their ranges are refused in words, as 7d-1 refuses `size` (errata "refused in words, not clamped"). A non-finite `rotation`, `offsetU` or `offsetV` is refused with "“rotation” must be a finite number.". For Hex and Voronoi, `wall ≥ size` is refused with "“wall” must be less than “size”.". The canvas shows every socket, as the lattices do; only the inspector filters rows by pattern (V14). — These are the spec's ranges. Unbounded angles and offsets have no natural limit. A wall as wide as the cells would raise the whole face flat with no pattern, and a person would not know why. — If a user wants walls wider than the cells, that is a one-line relaxation.
-- **V3. Ruling:** Hex and Voronoi use the spec's wall relief, written without division: Ridges is `K = sgn(D)·min(|D|, max(0, |D| + tan φ·(wall/2 − w)))` and Cells is `K = sgn(D)·min(|D|, max(0, tan φ·(w − wall/2)))`. D is the depth at the point, φ the flank and w the distance from the nearest wall centre line. This equals §5.2's `depth × clamp((wall/2 + run − w) ÷ run, 0, 1)` with `run = |D| ÷ tan φ` (and `1 − h` for Cells). It needs no `÷ run`, so D = 0 gives 0, never 0 ÷ 0. It is 1-Lipschitz in |D| and tan φ-Lipschitz in w. — It keeps 7d-1's division-free relief rule, and a graded depth that crosses 0 stays finite. — None known; Task 2's tests pin the equality.
+  `wall` and `flank` outside their ranges are refused in words, as 7d-1 refuses `size` (errata "refused in words, not clamped"). A non-finite `rotation`, `offsetU` or `offsetV` is refused with "“rotation” must be a finite number.". For Hex, `wall ≥ size` is refused with "“wall” must be less than “size”.", checked against the typed size and again against the size the closure used (F6). For Voronoi, `wall ≥ 0.8·size` is refused with "For Voronoi, “wall” must be less than 0.8 times “size”." (`VoronoiPattern.wallLimit = 0.8`; w never exceeds `wallCap = 0.4`·size, so a wall of 0.8·size already covers the face; F6). The canvas shows every socket, as the lattices do; only the inspector filters rows by pattern (V14). — These are the spec's ranges. Unbounded angles and offsets have no natural limit. A wall as wide as the cells would raise the whole face flat with no pattern, and a person would not know why. — If a user wants walls wider than the cells, that is a one-line relaxation.
+- **V3. Ruling:** Hex and Voronoi use the spec's wall relief, written without division: Ridges is `K = sgn(D)·min(|D|, max(0, |D| + tan φ·(wall/2 − w)))` and Cells is `K = sgn(D)·min(|D|, max(0, tan φ·(w − wall/2)))`. D is the depth at the point, φ the flank and w the distance from the nearest wall centre line. This equals §5.2's `depth × clamp((wall/2 + run − w) ÷ run, 0, 1)` with `run = |D| ÷ tan φ` (and `1 − h` for Cells). It needs no `÷ run`, so D = 0 gives 0, never 0 ÷ 0. It is 1-Lipschitz in D and tan φ-Lipschitz in w. (Not merely in |D|: the relief is odd in D, so a pair straddling D = 0 is bounded by |ΔD|, F3.) — It keeps 7d-1's division-free relief rule, and a graded depth that crosses 0 stays finite. — None known; Task 2's tests pin the equality.
 - **V4. Ruling: Hex geometry.** The cells are regular hexagons, `size` across the flats. The cell centres are the triangular lattice whose nearest neighbours sit at (0, ±size) and (±√3/2·size, ±size/2). That puts a vertex along +u′ and the flats across v′, so the pointy side is along u (§5.2). `rotation` turns the pattern counter-clockwise as seen from outside the part (V10). w is the exact distance to the cell's border, computed as in Task 2's algorithm. — It is closed form, the same in three dialects, and needs no table (§6's "seed table" is unneeded for Hex). — None known.
 - **V5. Ruling: closing a lattice-like pattern (T20).**
   - Hex and a tiled Image repeat every `ku·size` along u′ and every `kv·size` along v′. Voronoi's grid has `ku = kv = 1`.
@@ -76,7 +76,7 @@ Each ruling reads: Ruling: what it decides — why — the cost if it is wrong.
   - Tiled reads the picture with `ImageEdges.tile`.
   - Untiled reads it with `.clamp` and multiplies by a window that falls from 1 to 0 over **one pixel outside** the picture. T10 says "outside the picture 0", but a cut there would be a step wherever the edge pixels are not black, and that breaks T19.
   - An untiled picture on a periodic coordinate wraps `σ·u − offset` into one turn about the offset. If its footprint, fade included, doesn't fit in the turn, the node refuses with "The picture doesn't fit round the face; make “size” smaller or tile it.".
-  - The pixels go in the generator's `images` buffer, one copy per layer, as Image Field's do.
+  - The pixels go in the generator's `images` buffer **once per tree**: layers showing the same picture share its offset (F20).
 
   — Logos read right, edges stay Lipschitz, and an untiled picture may sit across a cylinder's seam without a seam showing. — One pixel of fade outside the picture; a picture wider than the face's circumference must be tiled.
 - **V8. Ruling: Field.** `h = clamp(F(p), 0, 1)`, where F is the wired field read at the point (T10). Its `Grading` comes from `ImplicitGrading.make(field, named: "field", over: ImplicitGrading.region(around: body.bounds), holdsAtZero: false, …)`, so its warnings, such as an unknown slope, are kept. Field reads no chart coordinates, but the layer still bakes its chart for the mask and the margin. — It is spec T10. — None known.
@@ -86,7 +86,7 @@ Each ruling reads: Ruling: what it decides — why — the cost if it is wrong.
   - 7d-1's `ImplicitShaderLibrary.textures` and its HLSL twin are not edited, so every existing `MetalSourceDigests` entry stays.
   - `style`, `tile`, the seed's stream start, the picture and the closure numbers are buffer values. That is stricter than T14, which allows the style to be source.
 
-  — T14, goal 6 and xp-c's rule that numbers live in buffers. — Image pixels use 4 bytes each in the buffer, per layer.
+  — T14, goal 6 and xp-c's rule that numbers live in buffers. — Image pixels use 4 bytes each in the buffer, once per distinct picture in a tree (F20).
 - **V10. Ruling: handedness.**
   - The assembler measures the sign of `(∇u × ∇v)·∇depth` over the chart's live cells, by majority vote. The result is `TextureChart.handedness`: +1 when (u, v) reads right-handed from outside, −1 when mirrored.
   - Every pattern reads `u′ = handedness · σu · u`, the knurl too (its `scaleU` buffer value is multiplied by it on the GPU).
@@ -108,15 +108,15 @@ Each ruling reads: Ruling: what it decides — why — the cost if it is wrong.
   4. The pattern's source: "Choose a picture for the texture." or "Wire a field into Field.", then the picture's load errors.
   5. The faces.
   6. Depth 0: the body unchanged, no chart.
-  7. Per chart, the fit of an untiled picture.
+  7. Per chart: the fit of an untiled picture, and Hex's wall against the closed size (F6).
 
   R1's "isn't available yet" and `TextureWording.notYet` go away. — R9's order with the new checks placed where the number checks already are. — Wording only.
 - **V14. Ruling: the inspector rows by pattern.** The rows are:
   - Common, in this order: the faces note, "Pick Faces in View…", "Clear Faces", `.segmented("pattern", options: TextureNode.patterns)` (shown from now on) and `.number("depth")`.
-  - Knurl: `size`, `knurl`, and `angle` for Diagonal and Diamond.
-  - Hex: `size`, `.segmented("style", ["Ridges", "Cells"])`, `wall`, `.slider("flank")`, `.slider("rotation")`.
-  - Voronoi: `size`, `style`, `wall`, `flank`, `.integer("seed")`.
-  - Image: `.image(NodeSetting.image)`, `size`, `rotation`, `.toggle("tile", label: "Tile")`, `offsetU`, `offsetV`.
+  - Knurl, exactly: `.number("size")`, `.segmented("knurl", options: KnurlForm.options)`, and `.slider("angle")` for Diagonal and Diamond.
+  - Hex, exactly: `.number("size")`, `.segmented("style", options: WallStyle.options)`, `.number("wall")`, `.slider("flank")`, `.slider("rotation")`.
+  - Voronoi, exactly: `.number("size")`, `.segmented("style", options: WallStyle.options)`, `.number("wall")`, `.slider("flank")`, `.integer("seed")`.
+  - Image, exactly: `.image(NodeSetting.image)`, `.number("size")`, `.slider("rotation")`, `.toggle("tile", label: "Tile")`, `.number("offsetU")`, `.number("offsetV")`.
   - Field: nothing; the field comes by wire.
   - Last: `.number("margin")`, then a note. The note is the pattern's size line followed by R15's help:
     - Knurl: "For Knurl, size is the pitch."
@@ -179,6 +179,32 @@ for each stored block, each (i, j, k) in 0..<7 of the block (no step across bloc
     vote += sign(det [[ΔU_x, ΔV_x, Δd_x], [ΔU_y, ΔV_y, Δd_y], [ΔU_z, ΔV_z, Δd_z]])
 handedness = vote < 0 ? −1 : +1                                           // no vote: +1
 ```
+
+## Pre-flight rulings (F1–F21)
+
+Accepted from `.superpowers/sdd/2026-12-10-7d-2-texture-patterns/preflight.md`. Each is written into the task it affects.
+
+- **F1** (Task 7): `aPictureReadsRightFromOutside("rod side")` samples where the chart's (u, v) is (0, 0), not the seam. For the rod that is (−3, 0, 0) with t1 = (0, −1, 0), t2 = +z and n = −x. The test also asserts |R| and |U| above a floor.
+- **F2** (Task 6): every `TextureWording` addition is `public`.
+- **F3** (Task 1, V3): the wall relief is 1-Lipschitz in D. The test bounds a pair by `tanFlank·|Δw| + |ΔD|`.
+- **F4** (Tasks 2–5): the `switch layer.pattern` is the `private term(_:at:)` in `Metal/ImplicitCompiler+Textures.swift`. Task 2 extracts `chartHeader(_:)` for the knurl and every pattern. `usesTextures` is set only in the knurl branch.
+- **F5** (Task 2): the `frame` piece copies `textureKnurl`'s reads. A comment in both dialects says the copy keeps the 7d-1 digests pinned in `MetalSourceDigests`.
+- **F6** (Tasks 3, 6): Voronoi refuses `wall ≥ 0.8·size` with "For Voronoi, “wall” must be less than 0.8 times “size”.". Hex keeps `wall < size` and checks it again against the closed size.
+- **F7** (Task 4): the signature is `TextureClosure.image(_ typed: ImagePattern, turns:)`.
+- **F8** (Task 7): the protocol `TextureOCCTRigging` carries the existing helpers and the new `images:` parameter. Both OCCT suites conform to it.
+- **F9** (Task 7): add `AppTestImages.greyPNG(_:_:value:)`, per pixel and in plain Swift.
+- **F10** (Task 3): add the fixture "voronoi cells, two cells round, cylinder" to `all` and `wrapPoints`.
+- **F11** (Tasks 2–5): `TextureFixtures.swift` concatenates the lists defined in `TextureFixtures+Patterns.swift`, so Tasks 3 to 5 edit only that file.
+- **F12** (Task 6, V14): the exact control kind of every row.
+- **F13** (Tasks 6, 7): any test whose pattern is Image or Field and that must not error wires a picture and a field.
+- **F14** (Task 7): tiled on the rod, the facts are exactly `[Wrap: sizeNote(6π)]` ("18.850 mm").
+- **F15** (Task 3): the wall test's two seeds are Gabriel neighbours, found by brute force.
+- **F16** (Task 3): the `.textureVoronoi` rows go into the existing parameterized `SeededRandomTests`, plus a pin of its raw value.
+- **F17** (Task 9): `HexPlate.make` returns `KnurledHandle.Made`.
+- **F18** (Task 9): the Errata also record two changes. V7 wraps an untiled picture into one turn, where T20 says "doesn't wrap". The canvas shows every socket, where §5.1 says `inputs(for:)`.
+- **F19** (Task 1): a guard test checks that a knurl layer still writes 14 integers and 8 floats.
+- **F20** (Task 4, V7, V9): each picture is stored once per tree, and layers share its offset.
+- **F21** (Task 6): `TextureWording.detail` prints a detail under 0.01 mm with enough decimals to be nonzero.
 
 ## Global Constraints
 
@@ -244,11 +270,11 @@ handedness = vote < 0 ? −1 : +1                                           // n
 |---|---|
 | Implicit: shared | `Texture/TexturePattern.swift` (cases and their slopes, details), `Texture/TextureLayer.swift`, `Texture/TextureClosure.swift` (+ `TextureClosure+Lattice.swift`), `Texture/WallRelief.swift`, `Texture/Chart/TextureChart.swift` (`handedness`), `Texture/Chart/TextureChartAssembler.swift` (the vote), `Solid/ImplicitSolid+Description.swift`, `+Structure.swift` |
 | Implicit: patterns | `Texture/HexPattern.swift`, `Texture/VoronoiPattern.swift`, `Texture/ImagePattern.swift`; `Evaluation/CPUEvaluation+Textures.swift` |
-| Implicit: GPU | `Metal/ImplicitCompiler+Textures.swift` (knurl's handedness), `Metal/ImplicitCompiler+TexturePatterns.swift` (new), `Metal/TextureLibraryPiece.swift` (new), `Metal/ImplicitShaderLibrary+TexturePatterns.swift` (new), `HLSL/HLSLShaderLibrary+TexturePatterns.swift` (new), `Metal/ContinuityLibrary.swift` (`libraryExtras`), `Metal/ImplicitCompiler.swift` (`texturePieces`) |
+| Implicit: GPU | `Metal/ImplicitCompiler+Textures.swift` (knurl's handedness, `chartHeader`, the `term` switch that routes every pattern; F4), `Metal/ImplicitCompiler+TexturePatterns.swift` (new), `Metal/TextureLibraryPiece.swift` (new), `Metal/ImplicitShaderLibrary+TexturePatterns.swift` (new), `HLSL/HLSLShaderLibrary+TexturePatterns.swift` (new), `Metal/ContinuityLibrary.swift` (`libraryExtras`), `Metal/ImplicitCompiler.swift` (`texturePieces`, `textureImages`; F20) |
 | Geometry | `CreatorGeometry/Random/SeededRandom.swift` (`.textureVoronoi`) |
 | Nodes | `CreatorNodes/Implicit/Texture/TextureNode.swift`, `TextureWording.swift`, `TextureInspector.swift` (new), `TexturePatternChoice.swift` (new), `WallStyle.swift` (new), `TexturePatternRequest.swift` (new), `TexturePatternSetup.swift` (new) |
 | App, MCP | `CreatorApp/MCP/AppDocumentSession.swift`, `CreatorMCP/Tools/FileSettingTools.swift`, `CreatorGraph/NodeSetting.swift` (comment) |
-| Tests | `Tests/CreatorImplicitTests/Texture/{TextureHandednessTests, WallReliefTests, HexPatternTests, VoronoiPatternTests, ImagePatternTests, FieldPatternTests, TexturePatternSolidTests}.swift`; `Support/SyntheticTexture.swift`, `Support/TextureFixtures.swift` (+ `TextureFixtures+Patterns.swift`); `Tests/CreatorNodesTests/Implicit/TexturePatternNodeTests.swift`; `Tests/CreatorNodesTests/Variation/SeededRandomTests.swift`; `Tests/CreatorAppTests/TextureOCCTPatternTests.swift`, `TextureImageActionTests.swift`, `Support/HexPlate.swift`, `Support/TextureSolids.swift` (`block`), `Bench/TextureBench.swift`, `Bench/TextureBenchTests.swift`, `MCP/AppDocumentSessionTests.swift` |
+| Tests | `Tests/CreatorImplicitTests/Texture/{TextureHandednessTests, WallReliefTests, HexPatternTests, VoronoiPatternTests, ImagePatternTests, FieldPatternTests, TexturePatternSolidTests}.swift`; `Support/SyntheticTexture.swift`, `Support/TextureFixtures.swift` (+ `TextureFixtures+Patterns.swift`); `Tests/CreatorNodesTests/Implicit/TexturePatternNodeTests.swift`; `Tests/CreatorNodesTests/Variation/SeededRandomTests.swift`; `Tests/CreatorAppTests/TextureOCCTPatternTests.swift`, `TextureImageActionTests.swift`, `Support/HexPlate.swift`, `Support/TextureSolids.swift` (`block`), `Support/TextureOCCTHelpers.swift` (`TextureOCCTRigging`; F8), `Support/AppTestImages.swift` (`greyPNG`; F9), `Bench/TextureBench.swift`, `Bench/TextureBenchTests.swift`, `MCP/AppDocumentSessionTests.swift` |
 
 ---
 
@@ -266,7 +292,7 @@ handedness = vote < 0 ? −1 : +1                                           // n
 - Modify: `Sources/CreatorNodes/Implicit/Texture/TextureWording.swift` (`note(for:)`, `sizeNote`, `stretchedNote`, `hexRotationNote`, `pictureRotationNote`) and `TextureNode.swift` (`build` maps each change through `TextureWording.note(for:)`).
 - Modify: `Tests/CreatorImplicitTests/Support/SyntheticTexture.swift`. Add `plate(top:half:mirrored:)` (`mirrored` true reads u = −x) and `static let defaultMirroredPlate = plate(mirrored: true)`.
 - Modify: `Support/TextureFixtures.swift`, whose `all` gains `("knurl diagonal, mirrored plate", solid(SyntheticTexture.defaultMirroredPlate, families: 1))`.
-- Test: `Tests/CreatorImplicitTests/Texture/TextureHandednessTests.swift`, `WallReliefTests.swift`, `TextureClosureTests.swift` (additions) and `Tests/CreatorNodesTests/Implicit/TextureNodeTests.swift` (`theNotesReadAsTheSpecWritesThem` additions).
+- Test: `Tests/CreatorImplicitTests/Texture/TextureHandednessTests.swift`, `WallReliefTests.swift`, `TextureClosureTests.swift` (additions), `TextureCompilerTests.swift` (the F19 guard) and `Tests/CreatorNodesTests/Implicit/TextureNodeTests.swift` (`theNotesReadAsTheSpecWritesThem` additions).
 
 **Interfaces:**
 - Produces:
@@ -321,12 +347,18 @@ public static func pictureRotationNote(_ radians: Double) -> String // "The rota
 @Test func aMirroredFaceReadsItsPatternFromOutside() // Diagonal 30° p 1 (families 1), −0.4, margin 1: the term at 200 points with |x|, |y| ≤ 6, z = 0.9 is the same
                                                      // on defaultPlate and defaultMirroredPlate (1e-9; Z3); patternCoordinates agree (1e-9)
 @Test func theKnurlsBoundsAndDetailAreUnchanged() // for every 7d-1 fixture of TextureFixtures.all: layer.lipschitz and finestDetail equal 7d-1's formulas (1e-12)
+// TextureCompilerTests (addition; F19)
+@Test func aKnurlLayerStillWritesFourteenIntegersAndEightFloats() // for the cylinder diamond fixture and "knurl diagonal, mirrored plate": after the depth's own
+                                                  // numbers, each knurl layer appends exactly 14 integers and 8 parameters (its header), as before (the handedness is a multiply in place at f + 5,
+                                                  // never an added float: the h and f offsets are literals in the source, so an added float would change every
+                                                  // multi-layer digest)
 // WallReliefTests (wall 0.6, tan 1; depth +0.5)
 @Test func ridgesCarryTheDepthOnTheWalls()        // w 0 → 0.5; w 0.3 → 0.5; w 0.55 → 0.25; w 0.8 → 0; w 2 → 0 (1e-12)
 @Test func cellsAreTheRest()                      // cells: w 0 → 0; w 0.55 → 0.25; w 1 → 0.5; ridges + cells == depth for 200 w in 0…3 (1e-12)
 @Test func equalsTheSpecsDivision()               // for D in {−0.4, 0.3}, φ in {10°, 45°, 80°}, 200 w: == D·clamp((wall/2 + run − w)/run, 0, 1), run = |D|/tan φ (1e-12)
 @Test func reliefAtZeroDepthIsZeroForWalls()      // D 0 → 0, not NaN, both styles; relief(D) == −relief(−D)
-@Test func theWallReliefIsLipschitz()             // |Δrelief| ≤ tanFlank·|Δw| + |Δ|D||, 10,000 random pairs (1 + 1e-12)
+@Test func theWallReliefIsLipschitz()             // |Δrelief| ≤ tanFlank·|Δw| + |ΔD|, 10,000 random pairs with D in −0.5…0.5, some straddling D = 0 (1 + 1e-12) (F3:
+                                                  // the relief is odd in D, so |Δ|D|| would be wrong across 0)
 // TextureClosureTests (additions)
 @Test func aLatticeClosesRoundOneCoordinateWithWholePeriods() // size 2, periods (√3, 1), turns (2π·10, nil): N == round(62.8319/3.4641) == 18; size == 62.8319/(18·√3) (1e-9);
                                                               // cellsU == 18; change == .size(that)
@@ -346,7 +378,7 @@ public static func pictureRotationNote(_ radians: Double) -> String // "The rota
 - [ ] **Step 3: Implement it.**
   - Follow the interfaces and V10's vote.
   - `CPUEvaluation.term` reads `layer.patternCoordinates(at:)`.
-  - The knurl's GPU float at `f + 5` becomes `Float(knurl.scaleU * chart.handedness)`. Leave `ImplicitShaderLibrary.textures` and its HLSL twin untouched.
+  - The knurl's GPU float at `f + 5` becomes `Float(knurl.scaleU * chart.handedness)`, multiplied in place: the knurl still writes 14 integers and 8 floats (F19). Leave `ImplicitShaderLibrary.textures` and its HLSL twin untouched.
   - Record only the new digest, "knurl diagonal, mirrored plate", with `XP_RECORD_MSL_DIGESTS=1 swift test --filter HLSLSourceTests`. Every other entry must stay as it is.
 - [ ] **Step 4: Run the tests.** Run `swift test --filter 'TextureHandednessTests|WallReliefTests|TextureClosureTests|KnurlPatternTests|TextureChartTests|TextureSolidTests|TextureCompilerTests|HLSLSourceTests|GPUAgreementTests|ImplicitSolidPropertyTests'`, then `swift test --filter 'TextureNodeTests|TextureNodeFormTests'`. Expected: PASS, with no `MetalSourceDigests` entry changed except the new one. Then run `swiftlint lint --strict`.
 - [ ] **Step 5: Commit.** `git commit -m "Implicit: chart handedness, lattice closure, wall relief and pattern-generic layer bounds"`.
@@ -358,9 +390,15 @@ public static func pictureRotationNote(_ radians: Double) -> String // "The rota
 - Modify: `TexturePattern.swift` (`case hex(HexPattern)`), `TextureClosure+Lattice.swift` (`hex(…)`), `CPUEvaluation+Textures.swift`, `Solid/ImplicitSolid+Description.swift` ("hex ridges" or "hex cells").
 - Create: `Metal/TextureLibraryPiece.swift` (`enum TextureLibraryPiece: Int, CaseIterable { case frame, walls, hex }`; later tasks add `voronoi`, `image` and `field`, in that order).
 - Create: `Metal/ImplicitCompiler+TexturePatterns.swift`, `Metal/ImplicitShaderLibrary+TexturePatterns.swift` and `HLSL/HLSLShaderLibrary+TexturePatterns.swift`.
-- Modify: `Metal/ImplicitCompiler.swift` (`var texturePieces: Set<TextureLibraryPiece> = []`; the `term` switch routes `.hex`) and `Metal/ContinuityLibrary.swift` (`libraryExtras` appends each used piece in `allCases` order after 7d-1's knurl library).
-- Create: `Tests/CreatorImplicitTests/Support/TextureFixtures+Patterns.swift`.
-- Modify: `TextureFixtures.swift` (`all`, `names`, `named(_:)` and `wrapPoints` gain the hex fixtures), `MetalSourceDigests.swift` (new entries only).
+- Modify: `Metal/ImplicitCompiler.swift`. Add `var texturePieces: Set<TextureLibraryPiece> = []` beside `usesTextures`.
+- Modify: `Metal/ImplicitCompiler+Textures.swift` (F4). This file holds the `private term(_:at:)` with the `switch layer.pattern`.
+  - Extract `mutating func chartHeader(_ layer: TextureLayer) -> (integers: Int, floats: Int)`. It registers the six channels and appends the flags and the six slot pairs (13 integers) and the two radii. The knurl branch calls it and keeps its integers and floats byte-identical: `theMetalSourceIsTheOneRecordedBeforeTheDialect` guards that.
+  - `usesTextures = true` is set only in the knurl branch, so a hex-only tree carries no `textureKnurl`.
+  - The `.hex` case routes to `hex(_:_:depth:at:)` in `+TexturePatterns.swift`, which calls `chartHeader` and then appends `margin, scaleU·handedness, scaleV` and its own numbers.
+- Modify: `Metal/ContinuityLibrary.swift`. `libraryExtras` appends each used piece in `allCases` order after 7d-1's knurl library. A pattern inserts the pieces it needs: hex and voronoi insert `.frame`, `.walls` and their own; image and field insert `.frame` and their own.
+- Create: `Tests/CreatorImplicitTests/Support/TextureFixtures+Patterns.swift`. It holds `patternAll: [(name: String, solid: ImplicitSolid)]`, `patternNames: [String]`, `patternNamed(_:) -> (solid: ImplicitSolid, box: BoundingBox)?` and `patternWrapPoints: [(name: String, points: [Vector3])]`.
+- Modify: `TextureFixtures.swift`, once (F11). `all`, `names`, `named(_:)` and `wrapPoints` concatenate or fall back to the `pattern…` lists, so Tasks 3 to 5 edit only `TextureFixtures+Patterns.swift`. Move `wrapPoints`' `cylinder()` and `torus(cutting:)` point makers to `static func` so `+Patterns` can reuse them.
+- Modify: `MetalSourceDigests.swift` (new entries only).
 - Test: `Tests/CreatorImplicitTests/Texture/HexPatternTests.swift`, `TexturePatternSolidTests.swift` (new), `TextureCompilerTests.swift` (additions).
 
 **Interfaces:**
@@ -384,7 +422,7 @@ extension TextureClosure {
   - integers `h + 13` = style (0 Ridges, 1 Cells);
   - floats `f + 5…f + 9` = `[size, cos r, sin r, wall/2, tan flank]`.
 - Library pieces, MSL then HLSL with the same names:
-  - `frame`: `float textureWeight(e, int h, int f, float3 p)` gives `mask · S(boundary / P[f + 2])`. `float2 textureUV(e, int h, int f, float3 p)` gives `(P[f + 3]·u, P[f + 4]·v)`, with u and v read as `textureKnurl` reads them.
+  - `frame`: `float textureWeight(e, int h, int f, float3 p)` gives `mask · S(boundary / P[f + 2])`. `float2 textureUV(e, int h, int f, float3 p)` gives `(P[f + 3]·u, P[f + 4]·v)`, with u and v read as `textureKnurl` reads them. This copies `textureKnurl`'s reads of u, v, the mask, the boundary and the fade. Accept the copy (F5), and add this comment above it in both dialects: "A copy of textureKnurl's reads: textureKnurl is left as 7d-1 wrote it so every knurl digest in MetalSourceDigests stays pinned; edit both together."
   - `walls`: `float textureWallRelief(float w, float depth, float halfWall, float tanFlank, int cells)`, which is V3.
   - `hex`: `float textureHexDistance(float2 q, float s, float c, float sn)` and `float textureHex(e, int h, int f, float3 p, float depth)`, which returns `textureWeight · textureWallRelief(textureHexDistance(textureUV, …), …)`.
 - The fixtures, in `TextureFixtures+Patterns.swift`, each closed with `TextureClosure.hex(… turns: (chart.firstTurn, chart.secondTurn))`:
@@ -392,7 +430,8 @@ extension TextureClosure {
   - "hex cells, cylinder": `defaultCylinder`, size 2, rotation 0, wall 0.3, flank 60°, Cells, depth −0.4.
   - "hex ridges, torus": `defaultTorus`, size 2, wall 0.3, flank 45°, depth −0.3.
   - "hex ridges flank 80 margin 0.1, plate": `defaultPlate`, size 2, wall 0.2, flank 80°, margin 0.1, depth −0.4.
-  - `wrapPoints` gains "hex cells, cylinder" (the cylinder points) and "hex ridges, torus" (both cuts).
+  - `patternWrapPoints` gains "hex cells, cylinder" (the cylinder points) and "hex ridges, torus" (both cuts).
+  - `patternNames`, which the pair test reads through `TextureFixtures.names`, holds every hex fixture name.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -416,6 +455,7 @@ extension TextureClosure {
 @Test func aHexCompilesToMSLAndHLSL()             // every hex fixture: both compile; the sdf calls textureHex once per layer; the source holds textureWeight and textureHexDistance
 @Test func hexNumbersAreNotSource()               // the plate fixture at size 3/2.5, wall 0.4/0.2, flank 45/70, rotation 20/0, Ridges/Cells, depth +0.5/−0.3: one MSL source, one HLSL source
 @Test func aKnurlTreeCarriesNoPatternPiece()      // every 7d-1 knurl fixture's MSL holds no "textureWeight" or "textureHex"
+@Test func aHexTreeCarriesNoKnurl()               // every hex fixture's MSL holds no "textureKnurl" (F4)
 ```
 The pair test runs over the new `TextureFixtures.names` (`ImplicitSolidPropertyTests.theBoundIsNeverBelowTheSampledSlope`). `GPUAgreementTests.theGPUAgreesWithTheCPU`, `texturesAgreeAcrossTheCutAndNextToTheSingularSet`, `GPUMeshAgreementTests` and `HLSLSourceTests` pick the fixtures up with no edit.
 
@@ -434,7 +474,11 @@ The pair test runs over the new `TextureFixtures.names` (`ImplicitSolidPropertyT
 **Files:**
 - Modify: `Sources/CreatorGeometry/Random/SeededRandom.swift` (`case textureVoronoi = 0x5478_566F_726F_5F31`, documented as "Texture's Voronoi seeds: "TxVoro_1"").
 - Create: `Sources/CreatorImplicit/Texture/VoronoiPattern.swift`.
-- Modify: `TexturePattern.swift`, `TextureClosure+Lattice.swift` (`voronoi(…)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("voronoi ridges" or "voronoi cells"), `TextureLibraryPiece.swift` (`voronoi`), the three GPU files from Task 2, `TextureFixtures+Patterns.swift` and `MetalSourceDigests.swift`.
+- Modify: `TexturePattern.swift`, `TextureClosure+Lattice.swift` (`voronoi(…)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("voronoi ridges" or "voronoi cells"), `TextureLibraryPiece.swift` (`voronoi`), `TextureFixtures+Patterns.swift` (its `pattern…` lists only; F11) and `MetalSourceDigests.swift`.
+- Modify the GPU files (F4):
+  - `Metal/ImplicitCompiler+Textures.swift`: the `switch layer.pattern` in `private term(_:at:)` routes `.voronoi` to `+TexturePatterns.swift`.
+  - `Metal/ImplicitCompiler+TexturePatterns.swift`: `voronoi(_:_:depth:at:)` calls `chartHeader(_:)` and inserts `.frame`, `.walls` and `.voronoi` into `texturePieces`.
+  - `Metal/ImplicitShaderLibrary+TexturePatterns.swift` and `HLSL/HLSLShaderLibrary+TexturePatterns.swift`.
 - Test: `Tests/CreatorImplicitTests/Texture/VoronoiPatternTests.swift`, `TexturePatternSolidTests.swift`, `TextureCompilerTests.swift`, and `Tests/CreatorNodesTests/Variation/SeededRandomTests.swift`.
 
 **Interfaces:**
@@ -443,6 +487,7 @@ The pair test runs over the new `TextureFixtures.names` (`ImplicitSolidPropertyT
 public struct VoronoiPattern: Hashable, Sendable {
     public static let jitter = 0.8
     public static let wallCap = 0.4                  // × size (V6)
+    public static let wallLimit = 0.8                // × size: the node refuses wall ≥ wallLimit·size, which would cover the face (F6)
     public let size: Double, seed: Int, wall: Double, flank: Double, cells: Bool, scaleU: Double, scaleV: Double
     public let cellsU: Int?, cellsV: Int?            // whole cells round a periodic coordinate; nil when open
     public init(size: Double, seed: Int, wall: Double, flank: Double, cells: Bool, scaleU: Double = 1, scaleV: Double = 1,
@@ -468,8 +513,10 @@ extension TextureClosure {
   - "voronoi ridges, plate": size 3, seed 7, wall 0.4, flank 45°, depth +0.5.
   - "voronoi cells, cylinder": closed, size 2.5, seed 1, wall 0.3, Cells, depth −0.4.
   - "voronoi ridges, torus": closed, size 2, seed 3, depth −0.3.
-  - "voronoi ridges flank 80 margin 0.1, plate".
-  - The cylinder and torus fixtures join `wrapPoints`.
+  - "voronoi ridges flank 80 margin 0.1, plate": size 2, seed 2, wall 0.2, flank 80°, margin 0.1, depth −0.4.
+  - "voronoi cells, two cells round, cylinder" (F10): `defaultCylinder`, closed with size 31.4 (`TextureClosure.voronoi` gives cellsU 2 and size 31.4159), seed 5, wall 0.4, Cells, depth −0.4. It tests the shader's wrap of the cell index with few cells.
+  - The three cylinder fixtures and the torus fixture join `patternWrapPoints` (both of the torus's cuts), so `texturesAgreeAcrossTheCutAndNextToTheSingularSet` holds the GPU to the CPU at N = 2.
+  - Every Voronoi fixture name joins `patternNames`.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -483,12 +530,17 @@ extension TextureClosure {
 @Test func aDifferentSeedMovesTheCells()           // seed 7 vs 8: w differs at some of 100 points; seed 7 twice: equal everywhere
 @Test func aVoronoiClosesRoundACylinderWithWholeCells() // turns (2π·10, nil), size 2: cellsU == 31, changes == [.size(62.8319/31)]; w(u + 62.8319, v) == w(u, v) for 200 points (1e-9)
 @Test func aSingleCellRoundTheFaceStillCloses()    // VoronoiPattern(size: 6.2832, cellsU: 1): w(u + 6.2832, v) == w(u, v) (1e-9); also cellsU 2 at size 3.1416
+@Test func theWallLimitIsEightTenthsOfTheSize()    // VoronoiPattern.wallLimit == 0.8; with wall 0.8·size (Ridges, depth 0.5) the relief is 0.5 at 500 random points (the face is
+                                                   // covered, which is why the node refuses it)
 @Test func aTorusClosesBothWays()                  // turns (2π·10, 2π·5): both shifts leave w unchanged (1e-9)
-// SeededRandomTests
-@Test func theTextureVoronoiSaltIsPinned()         // Purpose.textureVoronoi.rawValue == 0x5478_566F_726F_5F31; its first three draws for seed 42 pinned
-                                                   // (record them once, as the other purposes were) and != .voronoi's
+// SeededRandomTests (F16: no new parameterized body)
+//   eachPurposeHasItsOwnPinnedNumbers gains a row (.textureVoronoi, [its first three draws for seed 42]), recorded once as the other rows were
+//   equalSeedsOnDifferentPurposesDrawDifferentNumbers gains .textureVoronoi in its purposes
+@Test func theTextureVoronoiSaltIsPinned()         // #expect(SeededRandom.Purpose.textureVoronoi.rawValue == 0x5478_566F_726F_5F31) only
 // TexturePatternSolidTests (voronoi)
-@Test func aVoronoiWallStandsOnThePlate()          // "voronoi ridges, plate" (Z3): at the midpoint of two neighbouring seeds of one bisector edge value == body − 0.5 (1e-9)
+@Test func aVoronoiWallStandsOnThePlate()          // "voronoi ridges, plate" (Z3, |x|, |y| ≤ 6, z = 0.9): pick two seeds n, k near (0, 0) that are Gabriel neighbours, found by
+                                                   // brute force (no third seed nearer their midpoint m than |n − k|/2; F15), so m lies on their shared edge;
+                                                   // value at m == body − 0.5 (1e-9)
 // TextureCompilerTests
 @Test func aVoronoiCompilesToMSLAndHLSL()          // every voronoi fixture compiles; one textureVoronoi per layer
 @Test func voronoiNumbersAreNotSource()            // seed 7/99, size 3/2, wall, flank, style, cellsU nil/31: one MSL and one HLSL source
@@ -503,7 +555,12 @@ extension TextureClosure {
 
 **Files:**
 - Create: `Sources/CreatorImplicit/Texture/ImagePattern.swift`.
-- Modify: `TexturePattern.swift`, `TextureClosure+Lattice.swift` (`image(…)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("image" or "image tiled"), `ImplicitSolid+Structure.swift` (`heldBytes` adds `image.byteCount` per image layer), `TextureLibraryPiece.swift` (`image`), the GPU files, `TextureFixtures+Patterns.swift` and `MetalSourceDigests.swift`.
+- Modify: `TexturePattern.swift`, `TextureClosure+Lattice.swift` (`image(_:turns:)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("image" or "image tiled"), `ImplicitSolid+Structure.swift` (`heldBytes` adds `image.byteCount` per image layer), `TextureLibraryPiece.swift` (`image`), `TextureFixtures+Patterns.swift` (its `pattern…` lists only; F11) and `MetalSourceDigests.swift`.
+- Modify the GPU files (F4):
+  - `Metal/ImplicitCompiler+Textures.swift`: the `switch layer.pattern` in `private term(_:at:)` routes `.image` to `+TexturePatterns.swift`.
+  - `Metal/ImplicitCompiler+TexturePatterns.swift`: `image(_:_:depth:at:)` calls `chartHeader(_:)` and inserts `.frame` and `.image`.
+  - `Metal/ImplicitCompiler.swift`: add `var textureImages: [GreyImage: Int32] = [:]` to the `Generator`, holding each picture's offset in `images`. A picture already in the tree reuses its offset instead of being appended again, so each picture is stored once per tree (F20). The key is `GreyImage`'s `Hashable`: its hash samples 64 pixels, and its equality is instant for copies that share storage.
+  - `Metal/ImplicitShaderLibrary+TexturePatterns.swift` and `HLSL/HLSLShaderLibrary+TexturePatterns.swift`.
 - Test: `Tests/CreatorImplicitTests/Texture/ImagePatternTests.swift`, `TexturePatternSolidTests.swift` and `TextureCompilerTests.swift`.
 
 **Interfaces:**
@@ -522,24 +579,25 @@ public struct ImagePattern: Hashable, Sendable {
     public func relief(u: Double, v: Double, depth: Double) -> Double   // depth · value
 }
 extension TextureClosure {
-    /// Tiled on a face with a periodic coordinate: quarterTurn, then `lattice` with periods (1, H/W) or (H/W, 1) and width as the size.
-    /// Untiled: no change; turnU, turnV are the chart's turns (the pattern may not `fit`).
-    public static func image(_ image: GreyImage, width: Double, rotation: Double, offsetU: Double, offsetV: Double, tiled: Bool,
-                             turns: (first: Double?, second: Double?)) -> (pattern: ImagePattern, changes: [Change])
+    /// `typed` is the pattern as the node read it (scales 1, turns nil). Tiled on a face with a periodic coordinate: quarterTurn, then
+    /// `lattice` with periods (1, H/W) or (H/W, 1) and the width as the size. Untiled: no change; turnU, turnV become the chart's turns
+    /// (the pattern may then not `fit`). Two parameters, so `function_parameter_count` holds under --strict (F7).
+    public static func image(_ typed: ImagePattern, turns: (first: Double?, second: Double?)) -> (pattern: ImagePattern, changes: [Change])
 }
 ```
 - `TexturePattern.image`: `reliefSlope` is `D̄·(√2 + (tiled ? 0 : 1))/pixel·max(σ)`; `finestDetail` is `pixel/max(σ)`.
 - The GPU layout:
   - integers `h + 13…h + 16` = `[images offset, W, H, edges (0 tiled, 1 untiled)]`, laid out for the existing `imageValue(e, h + 13, …)`;
   - floats `f + 5…f + 12` = `[width, height, cos r, sin r, offsetU, offsetV, turnU or 0, turnV or 0]`;
-  - the pixels are appended to `images` as the field's `.image` case does.
+  - the pixels are appended to `images` as the field's `.image` case does, but only the first time a picture appears in the tree. Every later layer with the same picture writes the stored offset (`textureImages`, F20).
 - Library piece `image`: `float textureImage(e, int h, int f, float3 p, float depth)`.
 - The fixtures, using `GPUFixtures.picture` (6 × 5) as `GPUFixtures` does, through `.map`:
   - "image untiled, plate": width 12, rotation 30°, offset (2, −1), depth +0.4.
   - "image tiled, cylinder": closed, width 5, rotation 10°, depth −0.3.
   - "image untiled across the cut, cylinder": width 8, `offsetU = π·10 − 1`, depth +0.3.
   - "image untiled, mirrored plate": `defaultMirroredPlate`, width 12, depth +0.4.
-  - The two cylinder fixtures join `wrapPoints`.
+  - "image on two layers, plate": `.texture(plate.body, [the "image untiled, plate" layer, a `defaultPlateSide` layer with the same picture, width 6])`. This is the fixture for F20's shared picture.
+  - The two cylinder fixtures join `patternWrapPoints`, and every name joins `patternNames`.
 
 - [ ] **Step 1: Write the failing tests.** The `corner` picture is 4 × 4, black except pixel (column 3, row 0), which is white.
 
@@ -553,7 +611,8 @@ extension TextureClosure {
 @Test func anUntiledPictureWrapsAcrossTheCut()           // turnU 30, offsetU 14.5 (the picture straddles u = ±15): value(u, v) == value(u + 30, v) for 200 points (1e-12)
 @Test func aPictureFitsOnlyWhenItsFootprintIsShorterThanTheTurn() // width 8 over 4 px (pixel 2): the footprint is 8 + 2·2 = 12; turnU 12.5 → fits; turnU 11.5 → not;
                                                                  // rotation 45° at turnU 12.5 → not (footprint 8·√2 + 2·2·√2 = 16.97)
-@Test func aTiledPictureClosesRoundACylinder()           // TextureClosure.image(tiled, width 5, rotation 10°, turns (2π·10, nil)): changes == [.pictureRotation(0), .size(62.8319/13)]
+@Test func aTiledPictureClosesRoundACylinder()           // TextureClosure.image(ImagePattern(corner, width 5, rotation 10°, tiled), turns: (2π·10, nil)):
+                                                         // changes == [.pictureRotation(0), .size(62.8319/13)]
 @Test func theBoundHoldsOnThePicture()                   // 20,000 pairs: |Δ(depth·value)| ≤ reliefSlope·|Δ(u, v)| (1 + 1e-12), tiled and untiled, rotation 30°
 @Test func theFinestDetailIsAPixel()                     // width 8 over 4 px → 2; σ 1.25 → 1.6
 // TexturePatternSolidTests (image)
@@ -562,6 +621,8 @@ extension TextureClosure {
 // TextureCompilerTests
 @Test func anImageCompilesToMSLAndHLSL()                 // every image fixture compiles; one textureImage per layer
 @Test func imageNumbersAndPicturesAreNotSource()         // another picture (3 × 7), tiled/untiled, rotation, offsets, width, turns: one MSL and one HLSL source; parameters differ
+@Test func aPictureIsStoredOncePerTree()                 // "image on two layers, plate": the generator's images.count == W·H of the picture (not 2·W·H), and both
+                                                         // layers' integers at h + 13 hold the same offset (F20); a tree with two different pictures stores both
 ```
 
 - [ ] **Step 2: Run them to see them fail.** Run `swift test --filter 'ImagePatternTests|TexturePatternSolidTests|TextureCompilerTests'`. Expected: compile errors.
@@ -572,7 +633,11 @@ extension TextureClosure {
 ### Task 5: Field in the engine
 
 **Files:**
-- Modify: `TexturePattern.swift` (`case field(Grading)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("field"), `ImplicitSolid+Structure.swift` (`gradings` adds each field layer's grading), `TextureLibraryPiece.swift` (`field`), the GPU files, `TextureFixtures+Patterns.swift` and `MetalSourceDigests.swift`.
+- Modify: `TexturePattern.swift` (`case field(Grading)`), `CPUEvaluation+Textures.swift`, `ImplicitSolid+Description.swift` ("field"), `ImplicitSolid+Structure.swift` (`gradings` adds each field layer's grading), `TextureLibraryPiece.swift` (`field`), `TextureFixtures+Patterns.swift` (its `pattern…` lists only; F11) and `MetalSourceDigests.swift`.
+- Modify the GPU files (F4):
+  - `Metal/ImplicitCompiler+Textures.swift`: the `switch layer.pattern` in `private term(_:at:)` routes `.field` to `+TexturePatterns.swift`.
+  - `Metal/ImplicitCompiler+TexturePatterns.swift`: `field(_:_:depth:at:)` emits the grading, then calls `chartHeader(_:)` and inserts `.frame` and `.field`.
+  - `Metal/ImplicitShaderLibrary+TexturePatterns.swift` and `HLSL/HLSLShaderLibrary+TexturePatterns.swift`.
 - Test: `Tests/CreatorImplicitTests/Texture/FieldPatternTests.swift`, `TexturePatternSolidTests.swift` and `TextureCompilerTests.swift`.
 
 **Interfaces:**
@@ -581,7 +646,7 @@ extension TextureClosure {
   - The CPU term is `M·S(b′)·depth·clamp(value(grading, at: p), 0, 1)`, and it never reads the chart's coordinates.
   - The generator emits `grading(fieldGrading, at: p)` first, then `textureField(e, h, f, p, depth, value)`. The library piece `field` returns `textureWeight · depth · clamp(value, 0, 1)`.
   - The header is V9's common 13 integers and 5 floats, with nothing after them.
-  - The fixtures are "field noise, plate" (`Field.noise(seed: 5, scale: 4, octaves: 2)`, range 0…1, depth −0.4, built with `GPUFixtures.graded`) and "field gradient past one, cylinder" (`linearGradient(plane: .xy, length: 10)`, range −2…2, depth +0.3), which joins `wrapPoints`.
+  - The fixtures are "field noise, plate" (`Field.noise(seed: 5, scale: 4, octaves: 2)`, range 0…1, depth −0.4, built with `GPUFixtures.graded`) and "field gradient past one, cylinder" (`linearGradient(plane: .xy, length: 10)`, range −2…2, depth +0.3), which joins `patternWrapPoints`. Both names join `patternNames`.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -607,12 +672,13 @@ extension TextureClosure {
 
 **Files:**
 - Create in `Sources/CreatorNodes/Implicit/Texture/`:
-  - `TexturePatternChoice.swift` (`enum TexturePatternChoice: Int, CaseIterable { case knurl, hex, voronoi, image, field }`, with `options` equal to `TextureNode.patterns`);
+  - `TexturePatternChoice.swift` (`enum TexturePatternChoice: Int, CaseIterable { case knurl, hex, voronoi, image, field }`, with `static var options: [String] { TextureNode.patterns }`, defined from the node's list rather than repeating it);
   - `WallStyle.swift` (`enum WallStyle: Int, CaseIterable { case ridges, cells }`, `options = ["Ridges", "Cells"]`);
   - `TexturePatternRequest.swift`;
   - `TexturePatternSetup.swift`;
   - `TextureInspector.swift`.
-- Modify: `TextureNode.swift` (the sockets of V2, `inspector(for:)` through `TextureInspector`, and the evaluation order of V13) and `TextureWording.swift` (V2's and V13's new strings and the size lines of V14; remove `notYet`).
+- Modify: `TextureNode.swift` (the sockets of V2, `inspector(for:)` through `TextureInspector`, and the evaluation order of V13).
+- Modify: `TextureWording.swift`. Add V2's and V13's new strings and V14's size lines, all `public`: the enum is public so the app and CreatorAppTests, which imports CreatorNodes without `@testable`, can read them (F2). Remove `notYet`. Change `detail(_:)` per F21.
 - Modify: `Tests/CreatorNodesTests/Implicit/TextureNodeTests.swift`. Delete `aPatternNotYetBuiltIsRefusedInWords`, and rename `theInspectorShowsOnlyKnurlsRows` to `theInspectorShowsOnlyTheActivePatternsRows`. It now expects the pattern row, `.segmented("pattern", options: TextureNode.patterns)`, as the fourth control.
 - Modify: the `NodeSetting.image` doc comment in `Sources/CreatorGraph/NodeSetting.swift`, which now says Image Field and Texture have it.
 - Test: `Tests/CreatorNodesTests/Implicit/TexturePatternNodeTests.swift`, with FakeKernel and `TextureRig`. Pictures come from `TestImages.grey`, passed through `h.run([node], images: ImageResolver(embedded:))` as `ImageFieldNodeTests` does.
@@ -632,18 +698,28 @@ enum TexturePatternSetup {
     /// V13 steps 3 and 4: the pattern's numbers checked, then its picture loaded (`ImageLoader.image(for:resolver:)`) or its field graded.
     static func read(_ inputs: NodeInputs, _ choice: TexturePatternChoice, body: ImplicitSolid, kernel: any Kernel,
                      context: EvalContext) async throws -> TexturePatternRequest
-    /// The pattern for one chart, closed round it, with its notes; throws `pictureDoesNotFit` for an untiled picture that doesn't fit.
+    /// The pattern for one chart, closed round it, with its notes. Throws `pictureDoesNotFit` for an untiled picture that doesn't fit,
+    /// and runs `checkWall` again on the closed size of a Hex or Voronoi (F6).
     static func build(_ request: TexturePatternRequest, on chart: TextureChart) throws -> (pattern: TexturePattern, notes: [String])
+    /// F6: Hex throws `wallTooWide` when wall ≥ size; Voronoi throws `voronoiWallTooWide` when wall ≥ VoronoiPattern.wallLimit · size.
+    static func checkWall(_ wall: Double, size: Double, _ choice: TexturePatternChoice) throws
 }
 enum TextureInspector { static func sections(for node: Node) -> [InspectorSection] }   // V14
-// TextureWording additions
-static let noPicture = "Choose a picture for the texture."
-static let noField = "Wire a field into Field."
-static let pictureDoesNotFit = "The picture doesn't fit round the face; make “size” smaller or tile it."
-static let wallTooWide = "“wall” must be less than “size”."
-static func notFinite(_ name: SocketName) -> String   // "“rotation” must be a finite number."
-static func sizeLine(_ choice: TexturePatternChoice) -> String   // V14's five lines
+// TextureWording additions, all public (F2)
+public static let noPicture = "Choose a picture for the texture."
+public static let noField = "Wire a field into Field."
+public static let pictureDoesNotFit = "The picture doesn't fit round the face; make “size” smaller or tile it."
+public static let wallTooWide = "“wall” must be less than “size”."                                    // Hex
+public static let voronoiWallTooWide = "For Voronoi, “wall” must be less than 0.8 times “size”."     // F6
+public static func notFinite(_ name: SocketName) -> String   // "“rotation” must be a finite number."
+static func sizeLine(_ choice: TexturePatternChoice) -> String   // V14's five lines (internal: TexturePatternChoice is internal)
+// F21: detail(_:) keeps 2 decimals at or above 0.01 mm ("0.30"). Below that it shows −floor(log10(detail)) + 1 decimals, so the number is
+// never "0.00": 0.004 → "0.0040", 0.0099 → "0.0099". The resolution part is unchanged: a quarter, rounded down to 0.01, never under 0.01.
 ```
+- The wall checks (F6):
+  - Hex refuses `wall ≥ size` with `wallTooWide` in `read`, against the typed size. `build` checks again against the size `TextureClosure.hex` returned, because the closure may shrink it.
+  - Voronoi refuses `wall ≥ VoronoiPattern.wallLimit · size` (0.8) with `voronoiWallTooWide` in `read`. `build` checks again against the closed size.
+  - Both checks come after `wall`'s range check.
 - The new `SocketSpec`s:
   - `("style", .integer, defaultValue: .integer(0))`
   - `("wall", .number, .number(0.3), .millimetres, 0.05...10)`
@@ -665,20 +741,35 @@ static func sizeLine(_ choice: TexturePatternChoice) -> String   // V14's five l
 @Test func anImageWithNoPictureAsksForOne()        // pattern 3, no NodeSetting.image: error == "Choose a picture for the texture."
 @Test func aMissingLinkedPictureSaysSoInWords()    // a linked path that doesn't exist: error == ImageProblem.notFound's message ("… Relink it in the inspector.")
 @Test func aFieldPatternWithNothingWiredAsksForAField() // pattern 4: error == "Wire a field into Field."
-@Test func aWallAsWideAsTheCellsIsRefused()        // Hex size 1 wall 1; Voronoi size 2 wall 2.5: error == "“wall” must be less than “size”."
+@Test func aWallAsWideAsTheCellsIsRefused()        // Hex size 1 wall 1: error == "“wall” must be less than “size”."; Voronoi size 2 wall 1.6 and wall 2.5: error ==
+                                                   // "For Voronoi, “wall” must be less than 0.8 times “size”."; Voronoi size 2 wall 1.5: no error (F6)
+@Test func aHexWallIsCheckedAgainstTheClosedSize() // F6: TextureClosure.hex(size: 1, rotation: 0, wall: 0.98, …, turns: (5.0, nil)) closes the size to 5/(3·√3) = 0.962;
+                                                   // TexturePatternSetup.checkWall(0.98, size: 0.962, .hex) throws wallTooWide, and checkWall(0.98, size: 1, .hex) does not
 @Test func wallAndFlankOutOfRangeAreRefusedInWords() // wall 0.01 → "“wall” must be between 0.05 and 10 mm."; flank 85 and 5 → "“flank” must be between 10 and 80°."
 @Test func aNonFiniteRotationOrOffsetIsRefused()   // rotation .infinity → "“rotation” must be a finite number."; offsetV .nan likewise
 @Test func theChecksRunInOrder()                   // Offset body + Image with no picture → notFromToImplicit; Image with no picture and no faces → noPicture
-@Test func aDepthOfZeroPassesTheBodyThroughForEveryPattern() // patterns 0…4 at depth 0: the output == body; TextureChartCache.shared.bakes(of: box, face: top) == 0
-@Test func switchingThePatternBakesNothing()       // the same node evaluated as Knurl, Hex, Voronoi, Image, Field: every layer's chart === the first (T14)
+@Test func aDepthOfZeroPassesTheBodyThroughForEveryPattern() // patterns 0…4 at depth 0: the output == body; TextureChartCache.shared.bakes(of: box, face: top) == 0.
+                                                   // F13: the node always holds an embedded picture (NodeSetting.image, passed through images:) and has a Linear
+                                                   // Gradient wired into "field", because V13 checks the picture and the field before depth 0
+@Test func switchingThePatternBakesNothing()       // the same node evaluated as Knurl, Hex, Voronoi, Image, Field: every layer's chart === the first (T14).
+                                                   // F13: the node holds the embedded picture and the wired field throughout, as above
 @Test func aSevenDOneKnurlOpensUnchanged()         // a format-22 document holding a Texture with only 7d-1's inputValues (written as JSON in the test) decodes with typeVersion 1,
                                                    // evaluates to a .knurl layer, and its solid's value equals a freshly made Knurl node's at 50 points (1e-12)
 @Test func theMeshNodeWarnsOfAHexsDetail()         // Hex wall 0.3, depth −0.4, flank 45 (detail 0.3) → Mesh export 0.1: "The texture's finest detail is 0.30 mm; export at 0.07 mm or finer to keep it."
 @Test func aFieldPatternHasNoDetailWarning()       // Field → Mesh export 0.5: no detail warning
-@Test func theInspectorShowsOnlyTheActivePatternsRows() // for each pattern: the exact control list of V14 (faces note, two buttons, pattern, depth, the pattern's rows, margin, the note
-                                                        // sizeLine + " " + help); Knurl Straight hides angle
+@Test func aTinyDetailIsNeverPrintedAsZero()       // F21: TextureWording.detail(0.004) == "The texture's finest detail is 0.0040 mm; export at 0.01 mm or finer to keep it.";
+                                                   // detail(0.0099) shows "0.0099 mm"; detail(0.30) is unchanged ("0.30 mm … 0.07 mm")
+@Test func theInspectorShowsOnlyTheActivePatternsRows() // for each pattern, exactly (F12):
+    // common: .note(facesStatus), .button("Pick Faces in View…", .pickTextureFaces), .button("Clear Faces", .clearTextureFaces),
+    //         .segmented("pattern", options: TextureNode.patterns), .number("depth")
+    // Knurl:   .number("size"), .segmented("knurl", options: KnurlForm.options), .slider("angle") (Diagonal and Diamond only)
+    // Hex:     .number("size"), .segmented("style", options: WallStyle.options), .number("wall"), .slider("flank"), .slider("rotation")
+    // Voronoi: .number("size"), .segmented("style", options: WallStyle.options), .number("wall"), .slider("flank"), .integer("seed")
+    // Image:   .image(NodeSetting.image), .number("size"), .slider("rotation"), .toggle("tile", label: "Tile"), .number("offsetU"), .number("offsetV")
+    // Field:   nothing
+    // last:    .number("margin"), .note(sizeLine(choice) + " " + TextureWording.help)
 @Test func everyPatternsRowsBindRealSockets()      // CatalogTests' rule applied to inspector(for:) of each pattern: each non-setting control names an input of an accepted type
-@Test func theNewWordingReadsAsV13WritesIt()        // the four constants and notFinite("rotation") verbatim
+@Test func theNewWordingReadsAsV13WritesIt()        // noPicture, noField, pictureDoesNotFit, wallTooWide, voronoiWallTooWide and notFinite("rotation") verbatim
 ```
 
 - [ ] **Step 2: Run them to see them fail.** Run `swift test --filter 'TexturePatternNodeTests|TextureNodeTests'`. Expected: compile errors.
@@ -695,8 +786,14 @@ static func sizeLine(_ choice: TexturePatternChoice) -> String   // V14's five l
 
 **Files:**
 - Modify: `Tests/CreatorAppTests/Support/TextureSolids.swift`. Add `block(_:)`: Rectangle 16 × 12 → Extrude 4, so z runs from 0 to 4.
-- Create: `Tests/CreatorAppTests/TextureOCCTPatternTests.swift`, all of it `#if canImport(CreatorOCCT)`, on `OCCTKernel` through the real Evaluator. Reuse `TextureOCCTTests`' helpers by making `Dice`, `evaluate`, `implicit`, `error`, `warnings`, `facts`, `layers` and `rig` free functions in a `TextureOCCTSupport` enum in `Support/TextureOCCTHelpers.swift`. Keep `TextureOCCTTests`' calls working, and add an `images: ImageResolver` parameter, default `ImageResolver()`, passed to `Evaluator.evaluate(_:demand:images:)`.
-- Pictures: `AppTestImages`. "rightward" is 16 × 16 with grey = column/15. "upward" is 16 × 16 with grey = (15 − row)/15.
+- Create: `Tests/CreatorAppTests/TextureOCCTPatternTests.swift`, all of it `#if canImport(CreatorOCCT)`, on `OCCTKernel` through the real Evaluator.
+- Modify: `Tests/CreatorAppTests/Support/TextureOCCTHelpers.swift` (F8). Today it holds `extension TextureOCCTTests` instance methods that use `kernel`: `rig` calls `part`, and `TextureOCCTTests+Edits.swift` uses them too.
+  - Replace that extension with `protocol TextureOCCTRigging { var kernel: OCCTKernel { get } }` and move every helper (`Dice`, `evaluate`, `implicit`, `part`, `error`, `warnings`, `facts`, `layers`, `point`, `Rig`, `rig`) unchanged into `extension TextureOCCTRigging`.
+  - `evaluate` gains `images: ImageResolver = ImageResolver()`, passed to `Evaluator.evaluate(_:demand:images:)`. `rig` takes the same parameter and passes it on.
+  - `TextureOCCTTests` and `TextureOCCTPatternTests` each declare `: TextureOCCTRigging`. No call site in `TextureOCCTTests` or `TextureOCCTTests+Edits.swift` changes.
+- Modify: `Tests/CreatorAppTests/Support/AppTestImages.swift` (F9). Add `static func greyPNG(_ width: Int, _ height: Int, value: (Int, Int) -> UInt8) -> Data`: a per-pixel 8-bit grey PNG in plain Swift, written as `png(_:_:level:)` writes its flat picture, so it runs on Linux and Windows too. Use no ImageIO.
+- Pictures: `AppTestImages.greyPNG`. "rightward" is 16 × 16 with grey = `column·17` (0 to 255 left to right). "upward" is 16 × 16 with grey = `(15 − row)·17` (white at the top row).
+- F13: every test here whose pattern is Image embeds a picture (`NodeSetting.image` = `.image(.embedded(hash))`, with `images: ImageResolver(embedded: [hash: data])` passed to `evaluate`/`rig`). Every test whose pattern is Field wires a Linear Gradient node into "field". This applies to `everyPatternMeshesClosedAndManifold` and `editingAPatternsNumbersBakesNothing` too.
 
 **Interfaces:**
 - Consumes: everything above, plus `TextureSolids.rod` (r 3, length 10, z from −5 to 5) and `.plate`.
@@ -705,9 +802,13 @@ static func sizeLine(_ choice: TexturePatternChoice) -> String   // V14's five l
 
 ```swift
 @Test(arguments: ["box top", "box bottom", "rod side"])
-func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z face, or the rod's cylinder; Image untiled, size 10, depth +0.3, margin 1:
-    // at the face's middle point q (the rod's at angle 0, z 0), with t1, t2 the face's tangents (box: x, y; rod: (0, 1, 0), z) and n its outward normal:
-    // R = −(f_rightward(q + 0.5·t1) − f_rightward(q − 0.5·t1))·t1 − (…along t2)·t2, U likewise with "upward"; (R × U)·n > 0 (V10)
+func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z face, or the rod's cylinder; Image untiled, size 10 on the block and 6 on the rod, depth +0.3, margin 1:
+    // F1: q is where the picture is: the point of the face whose chart coordinates are (0, 0), the face's middle. The picture is centred there,
+    // not at the rod's seam (OCCT's uMid for the rod is π). First #expect the layer's chart.coordinates(at: q) to be within 1e-2 of (0, 0) at these q:
+    //   block top: q = (0, 0, 4) minus 0.1·n, t1 = x, t2 = y, n = +z;  block bottom: q = (0, 0, 0.1), t1 = x, t2 = y, n = −z;
+    //   rod: q = (−2.9, 0, 0) (angle π), t1 = (0, −1, 0), t2 = +z, n = −x.
+    // R = −(f_rightward(q + 0.5·t1) − f_rightward(q − 0.5·t1))·t1 − (f_rightward(q + 0.5·t2) − f_rightward(q − 0.5·t2))·t2; U likewise with "upward".
+    // #expect(R.length > 0.01 && U.length > 0.01) (the picture is really there), then #expect((R × U)·n > 0) (V10)
 @Test func aHexSkinClosesRoundTheRod()             // Hex size 1, wall 0.2, rotation 0 on the rod: facts == [Wrap: sizeNote(6π/(11·√3))] ("The size is 0.989 mm …");
                                                    // round the ring at r 2.9, z 0, 2,000 steps, |Δvalue| ≤ lipschitz·step (1 + 1e-6) + 1e-9 (no step at the seam)
 @Test func aTurnedHexOnTheRodSnapsWithANote()      // rotation 25: facts contain "The rotation is 90° so the hexes close round the face."
@@ -716,8 +817,9 @@ func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z fac
                                                    // depth −0.3: value at (x, 0, 0.9) for x in −6…6 == To Implicit value + 0.3·(x + 10)/20 (Z3: M = S = 1 there; 1e-6)
 @Test(arguments: [1, 2, 3, 4]) func everyPatternMeshesClosedAndManifold(_ pattern: Int) // the block's top textured; Mesh at preview: MeshTopology(mesh).isClosedManifold
 @Test func editingAPatternsNumbersBakesNothing()    // Hex size, wall, flank, rotation, style; Voronoi seed; switching Hex → Voronoi → Image: the layer's chart === before (T14)
-@Test func anUntiledPictureTooWideForTheRodIsRefused() // Image size 20 untiled on the rod (turn 18.85): error == "The picture doesn't fit round the face; make “size” smaller or tile it.";
-                                                       // tile on → no error and a pictureRotation or size note only if changed
+@Test func anUntiledPictureTooWideForTheRodIsRefused() // Image size 20 untiled on the rod (turn 6π = 18.85): error == "The picture doesn't fit round the face; make “size” smaller or tile it.";
+                                                       // tile on (rotation 0, a square picture): no error and facts == exactly [Wrap: TextureWording.sizeNote(6π)]
+                                                       // ("The size is 18.850 mm so the pattern closes round the face."; N = 1; F14)
 ```
 
 - [ ] **Step 2: Run them to see them fail.** Run `swift test --filter TextureOCCTPatternTests`. Expected: FAIL until the fixtures exist. Any assertion that fails afterwards points back to the task that owns the behaviour. Fix it there and re-run that task's suite.
@@ -756,13 +858,20 @@ func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z fac
 ### Task 9: The texture-2 bench, the records and the docs
 
 **Files:**
-- Create: `Tests/CreatorAppTests/Support/HexPlate.swift`, gated `#if canImport(CreatorOCCT)`. It provides `HexPlate.make(kernel: any Kernel, width: Double = 60, depth: Double = 40, height: Double = 10) async throws -> (builder: GraphBuilder, texture: NodeID, mesh: NodeID, output: NodeID, part: Solid)`. The graph is V16's, and the top face is picked as `KnurledHandle` picks its face.
+- Create: `Tests/CreatorAppTests/Support/HexPlate.swift`, gated `#if canImport(CreatorOCCT)`. It provides `HexPlate.make(kernel: any Kernel, width: Double = 60, depth: Double = 40, height: Double = 10) async throws -> KnurledHandle.Made`. That is the existing typealias `(builder: GraphBuilder, texture: NodeID, mesh: NodeID, output: NodeID, part: Solid)`, which already carries the reasoned `large_tuple` disable, so no new 5-tuple fails `swiftlint lint --strict` (F17). The graph is V16's, and the top face is picked as `KnurledHandle` picks its face.
 - Modify: `Tests/CreatorAppTests/Bench/TextureBench.swift` (`texture2_hexSkinExportAtATenth`, budget `exportBudget2 = 30_000.0`) and `Bench/TextureBenchTests.swift` (`theSmallHexPlateBuildsAndEvaluates`).
 - Modify: `docs/verification/performance.md`, adding a texture-2 row to "Surface textures" with its budget, and the result once measured.
 - Modify: `docs/verification/human-checks.md`, adding TX-6 to TX-11 to group TX and renaming the heading "Group TX — Surface textures (7d-1, 7d-2)".
 - Modify: the spec, adding the section "Errata (7d-2, 2026-12-10)" after 7d-1's. It records:
   - V1 to V16 as built.
   - The spec text each one amends: §5.2 and T20's Voronoi copying (V6), T20's tiled-Image snap (V5), T10's "outside the picture 0" (V7), §6's seed table (V4, V6), T14's style-in-source (V9), T16 (V15), and §5.5's order (V13).
+  - Two more changes (F18):
+    - V7 wraps an untiled picture on a periodic face into one turn round its offset, and refuses one that doesn't fit, where T20 says "an untiled Image doesn't wrap".
+    - The canvas shows every socket of the Texture node, while the inspector shows only the active pattern's rows (V2, V14), where §5.1 says the filtering is by `inputs(for: node)`.
+  - The pre-flight rulings F1 to F21 that changed behaviour:
+    - F6: Voronoi refuses `wall ≥ 0.8·size`, and Hex re-checks the wall against the closed size.
+    - F20: a picture is stored once per tree.
+    - F21: a detail under 0.01 mm is printed with enough decimals to be nonzero.
   - The handedness fix to 7d-1's knurl (V10).
   - Texture-2's measured time.
   - Any mesh-allowance factor measured in Tasks 2 to 5.
@@ -770,7 +879,7 @@ func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z fac
 - Modify: `Sources/CreatorImplicit/CLAUDE.md` (the 7d-1 paragraph gains 7d-2: the four `TexturePattern` cases, `TextureChart.handedness`, `TextureLibraryPiece` emitted only when used, Voronoi seeds hashed in the shader with `SeededRandom.Purpose.textureVoronoi`, and pictures in `images`), `Sources/CreatorNodes/CLAUDE.md` (the Texture node's paragraph: the sockets, the inspector by pattern, the order of the checks, no `typeVersion` bump, "Knurl only until 7d-2" removed), `Sources/CreatorGeometry/CLAUDE.md` (the new purpose), and the root `CLAUDE.md` project-state sentence ("7d-1 and 7d-2 (the Texture node: knurl, hex, Voronoi, image and field patterns on picked faces)").
 
 **Interfaces:**
-- Consumes: `Bench.requireRelease()`, `BenchSamples`, `makeApp`, `app.export(.stl, to:)`, `ImplicitBenchFixtures.peakMemory` and `TextureBench.chart(in:of:)`.
+- Consumes: `KnurledHandle.Made`, `Bench.requireRelease()`, `BenchSamples`, `makeApp`, `app.export(.stl, to:)`, `ImplicitBenchFixtures.peakMemory` and `TextureBench.chart(in:of:)`.
 
 - [ ] **Step 1: Write the bench and the fixture check.**
 
@@ -823,5 +932,5 @@ func aPictureReadsRightFromOutside(_ face: String) // the block's +z or −z fac
   | §7 texture-2 | 9 |
   | §8 (heights at known points, GPU agreement, human checks "Image and Field look right") | 2 to 5, 9 |
 
-- **Types:** these are each defined once and used under the same name: `TextureChart.handedness`, `TextureLayer.patternCoordinates`, `WallRelief`, `TextureClosure.LatticeClosure`, `lattice`, `hexRotation`, `quarterTurn`, `hex`, `voronoi` and `image`, `Change.size`, `.stretched`, `.hexRotation` and `.pictureRotation`, `HexPattern`, `VoronoiPattern`, `ImagePattern`, `TexturePattern.field`, `TextureLibraryPiece`, `SeededRandom.Purpose.textureVoronoi`, `TexturePatternChoice`, `WallStyle`, `TexturePatternRequest`, `TexturePatternSetup`, `TextureInspector`, `HexPlate`, `TextureSolids.block` and `SyntheticTexture.defaultMirroredPlate`.
+- **Types:** these are each defined once and used under the same name: `TextureChart.handedness`, `TextureLayer.patternCoordinates`, `WallRelief`, `TextureClosure.LatticeClosure`, `lattice`, `hexRotation`, `quarterTurn`, `hex`, `voronoi` and `image`, `Change.size`, `.stretched`, `.hexRotation` and `.pictureRotation`, `HexPattern`, `VoronoiPattern`, `ImagePattern`, `TexturePattern.field`, `TextureLibraryPiece`, `SeededRandom.Purpose.textureVoronoi`, `TexturePatternChoice`, `WallStyle`, `TexturePatternRequest`, `TexturePatternSetup`, `TextureInspector`, `HexPlate`, `TextureSolids.block`, `SyntheticTexture.defaultMirroredPlate`, `Generator.chartHeader`, `Generator.textureImages`, `VoronoiPattern.wallLimit`, `TexturePatternSetup.checkWall`, `TextureWording.voronoiWallTooWide`, `TextureOCCTRigging` and `AppTestImages.greyPNG`.
 - **Proportion:** the formulas appear only in V3, V11 and the algorithms block (hex distance, Voronoi seeds and search, image read, handedness vote). Every step gives signatures, test names and assertions with the spec's values.
