@@ -1,18 +1,22 @@
+import Foundation
+
 /// The pattern a texture cuts. 7d-2 adds hex, voronoi, image and field.
 public enum TexturePattern: Hashable, Sendable {
     case knurl(KnurlPattern)
+    case hex(HexPattern)
 
     /// A bound on `|grad K|` per millimetre of (u, v), for a depth of at most `depthMagnitude`.
     public func reliefSlope(depthMagnitude: Double) -> Double {
         switch self {
         case .knurl(let knurl): knurl.slope
+        case .hex(let hex): tan(hex.flank) * max(hex.scaleU, hex.scaleV)
         }
     }
 
     /// A bound on `|grad K|` per millimetre of space that does not go through (u, v).
     public func spatialSlope(depthMagnitude: Double) -> Double {
         switch self {
-        case .knurl: 0
+        case .knurl, .hex: 0
         }
     }
 
@@ -20,6 +24,9 @@ public enum TexturePattern: Hashable, Sendable {
     public func finestDetail(depthMagnitude: Double) -> Double? {
         switch self {
         case .knurl(let knurl): knurl.finestDetail
+        case .hex(let hex):
+            // The smaller of the wall and the flank's run; a zero depth has no run, so the wall stands.
+            (depthMagnitude > 0 ? min(hex.wall, depthMagnitude / tan(hex.flank)) : hex.wall) / max(hex.scaleU, hex.scaleV)
         }
     }
 }

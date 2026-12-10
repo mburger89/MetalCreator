@@ -72,5 +72,9 @@ enum MetalSourceDigests {
         "knurl straight, plate, graded depth": "4b242df04d57795e",
         "knurl diagonal, mirrored plate": "551d8bf385160a98",
         "knurl diamond, two layers, plate": "a53cf7d69fc7dd5b",
+        "hex ridges, plate": "13a51d22eaffb168",
+        "hex cells, cylinder": "8f7fd63613fcdf4f",
+        "hex ridges, torus": "e8ba7d8a2d0def3f",
+        "hex ridges flank 80 margin 0.1, plate": "13a51d22eaffb168",
     ]
 }

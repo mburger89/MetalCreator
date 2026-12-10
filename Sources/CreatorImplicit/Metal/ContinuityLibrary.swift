@@ -55,9 +55,11 @@ extension ImplicitCompiler.Generator {
         case .msl:
             ImplicitShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
                 + (usesTextures ? "\n\n" + ImplicitShaderLibrary.textures : "")
+                + TextureLibraryPiece.allCases.filter { texturePieces.contains($0) }.map { "\n\n" + $0.metal }.joined()
         case .hlsl:
             HLSLShaderLibrary.extras(smoothMinimums: blendContinuities, struts: strutContinuities)
                 + (usesTextures ? "\n\n" + HLSLShaderLibrary.textures : "")
+                + TextureLibraryPiece.allCases.filter { texturePieces.contains($0) }.map { "\n\n" + $0.hlsl }.joined()
         }
     }
 }

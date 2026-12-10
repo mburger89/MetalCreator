@@ -50,11 +50,12 @@ enum TextureFixtures {
             let f = SyntheticTexture.defaultPlate
             return (solid(f, depth: gradedDepth), f.box)
         default:
-            return nil
+            return patternNamed(name)
         }
     }
 
     static let names = ["cylinder diamond", "plate straight margin 0.1", "torus diagonal", "cone diamond", "plate graded depth"]
+        + patternNames
 
     // MARK: The GPU fixtures (Task 7)
 
@@ -71,34 +72,40 @@ enum TextureFixtures {
             ("knurl straight, plate, graded depth", solid(plate, families: 1, angle: 0, depth: gradedDepth)),
             ("knurl diagonal, mirrored plate", solid(SyntheticTexture.defaultMirroredPlate, families: 1)),
             ("knurl diamond, two layers, plate", .texture(plate.body, [layer(plate), deeper])),
-        ]
+        ] + patternAll
     }
 
     /// 400 points on both sides of each periodic cut of the two cylinder fixtures and the torus (0.01 mm of surface either side of
     /// it), at depths −0.3, 0 and +0.3 mm from the face.
     static var wrapPoints: [(name: String, points: [Vector3])] {
+        [("knurl diamond, cylinder", cylinderWrapPoints()), ("knurl straight, cylinder", cylinderWrapPoints()),
+         ("knurl diagonal, torus", torusWrapPoints(cutting: true) + torusWrapPoints(cutting: false)),
+        ] + patternWrapPoints
+    }
+
+    /// 400 points 0.01 mm of surface either side of the cylinder's cut, at depths −0.3, 0 and +0.3 mm from the face.
+    static func cylinderWrapPoints() -> [Vector3] {
         let random = SeededRandom(seed: 31, stream: 8)
-        let (radius, major, minor) = (10.0, 10.0, 5.0)
-        func cylinder() -> [Vector3] {
-            (0..<400).map { index in
-                let angle = (index % 2 == 0 ? 1.0 : -1.0) * 0.01 / radius
-                let r = radius + [-0.3, 0, 0.3][index % 3]
-                return Vector3(r * cos(angle), r * sin(angle), 30 * random.unit(at: index) - 15)
-            }
+        let radius = 10.0
+        return (0..<400).map { index in
+            let angle = (index % 2 == 0 ? 1.0 : -1.0) * 0.01 / radius
+            let r = radius + [-0.3, 0, 0.3][index % 3]
+            return Vector3(r * cos(angle), r * sin(angle), 30 * random.unit(at: index) - 15)
         }
-        func torus(cutting first: Bool) -> [Vector3] {
-            (0..<400).map { index in
-                let sign = index % 2 == 0 ? 1.0 : -1.0
-                let ring = minor + [-0.3, 0, 0.3][index % 3]
-                let (theta, phi) = first ? (sign * 0.01 / major, 2 * Double.pi * random.unit(at: index))
-                    : (2 * Double.pi * random.unit(at: index), sign * 0.01 / minor)
-                let across = major + ring * cos(phi)
-                return Vector3(across * cos(theta), across * sin(theta), ring * sin(phi))
-            }
+    }
+
+    /// 400 points either side of one of the torus's two cuts.
+    static func torusWrapPoints(cutting first: Bool) -> [Vector3] {
+        let random = SeededRandom(seed: 31, stream: 8)
+        let (major, minor) = (10.0, 5.0)
+        return (0..<400).map { index in
+            let sign = index % 2 == 0 ? 1.0 : -1.0
+            let ring = minor + [-0.3, 0, 0.3][index % 3]
+            let (theta, phi) = first ? (sign * 0.01 / major, 2 * Double.pi * random.unit(at: index))
+                : (2 * Double.pi * random.unit(at: index), sign * 0.01 / minor)
+            let across = major + ring * cos(phi)
+            return Vector3(across * cos(theta), across * sin(theta), ring * sin(phi))
         }
-        return [("knurl diamond, cylinder", cylinder()), ("knurl straight, cylinder", cylinder()),
-                ("knurl diagonal, torus", torus(cutting: true) + torus(cutting: false)),
-        ]
     }
 
     /// 400 points on and near the cone's face: arc length 0.9 to 1.6 mm from the apex (inside the singular fade) and 2 to 3 mm from it.

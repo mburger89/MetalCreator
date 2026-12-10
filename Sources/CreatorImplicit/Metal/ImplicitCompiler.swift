@@ -64,6 +64,8 @@ public enum ImplicitCompiler {
         var images: [Float] = []
         /// Whether a layer of a texture was written, so the library carries `textureKnurl`.
         var usesTextures = false
+        /// The 7d-2 pattern pieces the tree's layers call (`TextureLibraryPiece`), emitted after the knurl library in `allCases` order.
+        var texturePieces: Set<TextureLibraryPiece> = []
         var variables = 0
         var registered: [ObjectIdentifier: (integers: Int, parameters: Int)] = [:]
 

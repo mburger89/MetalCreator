@@ -10,7 +10,7 @@ struct TextureCompilerTests {
     }
 
     /// The definition plus one call per layer.
-    @Test(arguments: TextureFixtures.all.map(\.name))
+    @Test(arguments: TextureFixtures.all.filter { $0.name.hasPrefix("knurl") }.map(\.name))
     func aTextureCompilesToMSLAndHLSL(_ name: String) throws {
         let solid = try #require(TextureFixtures.all.first { $0.name == name }?.solid)
         let texture = try #require({ () -> [TextureLayer]? in
@@ -67,5 +67,56 @@ struct TextureCompilerTests {
         let floats = try #require(Int(arguments[2]))
         #expect(compiled.integers.count == header + 14)
         #expect(compiled.parameters.count == floats + 8)
+    }
+
+    // MARK: Hex (7d-2, Task 2)
+
+    private static func calls(_ source: String, of name: String) -> Int {
+        source.components(separatedBy: name + "(").count - 1
+    }
+
+    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("hex") }.map(\.name))
+    func aHexCompilesToMSLAndHLSL(_ name: String) throws {
+        let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
+        guard case .texture(_, let layers) = solid else {
+            Issue.record("expected a texture")
+            return
+        }
+        let metal = try ImplicitCompiler.compile(solid)
+        let hlsl = try ImplicitCompiler.compileHLSL(solid)
+        #expect(Self.calls(metal.source, of: "textureHex") == layers.count + 1)
+        #expect(Self.calls(hlsl.source, of: "textureHex") == layers.count + 1)
+        for source in [metal.source, hlsl.source] {
+            #expect(source.contains("textureWeight("))
+            #expect(source.contains("textureHexDistance("))
+            #expect(source.contains("textureWallRelief("))
+        }
+        #expect(hlsl.source.contains("precise float textureHex("))
+    }
+
+    @Test func hexNumbersAreNotSource() throws {
+        let plate = SyntheticTexture.defaultPlate
+        let a = TextureFixtures.hexSolid(plate, size: 3, rotation: 20, wall: 0.4, flank: 45, cells: false, depth: 0.5)
+        let b = TextureFixtures.hexSolid(plate, size: 2.5, rotation: 0, wall: 0.2, flank: 70, cells: true, depth: -0.3)
+        #expect(try ImplicitCompiler.compile(a).source == ImplicitCompiler.compile(b).source)
+        #expect(try ImplicitCompiler.compileHLSL(a).source == ImplicitCompiler.compileHLSL(b).source)
+        #expect(try ImplicitCompiler.compile(a).parameters != ImplicitCompiler.compile(b).parameters)
+    }
+
+    @Test(arguments: TextureFixtures.all.filter { $0.name.hasPrefix("knurl") }.map(\.name))
+    func aKnurlTreeCarriesNoPatternPiece(_ name: String) throws {
+        let solid = try #require(TextureFixtures.all.first { $0.name == name }?.solid)
+        for source in [try ImplicitCompiler.compile(solid).source, try ImplicitCompiler.compileHLSL(solid).source] {
+            #expect(!source.contains("textureWeight"))
+            #expect(!source.contains("textureHex"))
+        }
+    }
+
+    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("hex") }.map(\.name))
+    func aHexTreeCarriesNoKnurl(_ name: String) throws {
+        let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
+        // The frame's comment names textureKnurl (F5); a definition or a call is `textureKnurl(`.
+        #expect(!(try ImplicitCompiler.compile(solid).source.contains("textureKnurl(")))
+        #expect(!(try ImplicitCompiler.compileHLSL(solid).source.contains("textureKnurl(")))
     }
 }

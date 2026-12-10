@@ -20,6 +20,13 @@ extension TextureClosure {
     /// coordinates whose turns (millimetres per turn, nil when open) are given.
     public static func lattice(size: Double, periods: (u: Double, v: Double), turns: (first: Double?, second: Double?)) -> LatticeClosure {
         func count(_ turn: Double, _ period: Double) -> Int { max(1, Int((turn / (period * size)).rounded())) }
+        // A size, period or turn that is not a positive finite number, or a count too large for an Int, closes nothing: the
+        // rounding below would trap on it.
+        let given = [size, periods.u, periods.v] + [turns.first, turns.second].compactMap { $0 }
+        let counts = [turns.first.map { $0 / (periods.u * size) }, turns.second.map { $0 / (periods.v * size) }].compactMap { $0 }
+        guard given.allSatisfy({ $0.isFinite && $0 > 0 }), counts.allSatisfy({ $0.isFinite && $0 < 1e15 }) else {
+            return LatticeClosure(size: size, scaleU: 1, scaleV: 1, cellsU: nil, cellsV: nil, change: nil)
+        }
         switch (turns.first, turns.second) {
         case (nil, nil):
             return LatticeClosure(size: size, scaleU: 1, scaleV: 1, cellsU: nil, cellsV: nil, change: nil)
@@ -64,5 +71,27 @@ extension TextureClosure {
         let quarter = Double.pi / 2
         let snapped = (radians / quarter).rounded() * quarter
         return (snapped, abs(snapped - radians) >= rotationTolerance)
+    }
+}
+
+extension TextureClosure {
+    /// V5 for Hex: on a face with a periodic coordinate the rotation snaps (`hexRotation`), then `lattice` closes the size at periods
+    /// (√3, 1) for the 0 class or (1, √3) for the 90 class. `changes` lists the snapped rotation first, then the size or the stretch.
+    public static func hex(size: Double, rotation: Double, wall: Double, flank: Double, cells: Bool,
+                           turns: (first: Double?, second: Double?)) -> (pattern: HexPattern, changes: [Change]) {
+        var changes: [Change] = []
+        var turned = rotation
+        if turns.first != nil || turns.second != nil {
+            let snap = hexRotation(rotation)
+            turned = snap.radians
+            if snap.snapped { changes.append(.hexRotation(snap.radians)) }
+        }
+        let root3 = 3.0.squareRoot()
+        let periods = turned == 0 ? (u: root3, v: 1.0) : (u: 1.0, v: root3)
+        let closure = lattice(size: size, periods: periods, turns: turns)
+        if let change = closure.change { changes.append(change) }
+        let pattern = HexPattern(size: closure.size, rotation: turned, wall: wall, flank: flank, cells: cells,
+                                 scaleU: closure.scaleU, scaleV: closure.scaleV)
+        return (pattern, changes)
     }
 }
