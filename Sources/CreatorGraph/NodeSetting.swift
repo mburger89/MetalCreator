@@ -32,7 +32,7 @@ public enum NodeSetting {
     /// Cull Index: the indices and paths to take out, as `.text("1, 4, {0;3}")`; empty takes nothing out.
     public static let cullIndices: SocketName = "cullIndices"
 
-    /// Image Field: its picture, as `.image(ImageReference)` (fields spec §5). Absent until one is chosen.
+    /// Image Field and Texture (its Image pattern): the picture, as `.image(ImageReference)` (fields spec §5). Absent until one is chosen.
     public static let image: SocketName = "image"
 
     /// Import Mesh: its file, as `.meshFile(ImageReference)` (mesh import spec). Absent until one is chosen.

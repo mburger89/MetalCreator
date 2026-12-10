@@ -1,7 +1,8 @@
+import CreatorGraph
 import CreatorImplicit
 import Foundation
 
-/// The sentences of the Texture node and the Mesh node's detail warning (surface textures spec §5.5, rulings R1, R7, R9, R10). Public
+/// The sentences of the Texture node and the Mesh node's detail warning (surface textures spec §5.5, rulings R7, R9, R10). Public
 /// because the app reads `notFromToImplicit`, `bodyNotReady` and `bodyFailed`.
 public enum TextureWording {
     public static let noFaces = "Pick the faces to texture: Pick Faces in View…"
@@ -31,9 +32,26 @@ public enum TextureWording {
 
     public static func several(_ count: Int) -> String { FacePickWording.several(count, "the texture covers") }
 
-    /// A pattern that 7d-2 has not built: `pattern` is its name ("Hex").
-    public static func notYet(_ pattern: String) -> String {
-        "The \(pattern) pattern isn't available yet; Knurl is the only one so far."
+    public static let noPicture = "Choose a picture for the texture."
+    public static let noField = "Wire a field into Field."
+    public static let pictureDoesNotFit = "The picture doesn't fit round the face; make “size” smaller or tile it."
+    /// Hex: the wall is as wide as the cells.
+    public static let wallTooWide = "“wall” must be less than “size”."
+    /// F6: Voronoi's walls never grow past 0.8 times the size.
+    public static let voronoiWallTooWide = "For Voronoi, “wall” must be less than 0.8 times “size”."
+
+    /// A rotation or offset that is not a number: `name` is its socket.
+    public static func notFinite(_ name: SocketName) -> String { "“\(name)” must be a finite number." }
+
+    /// V14: the inspector's size line for a pattern.
+    static func sizeLine(_ choice: TexturePatternChoice) -> String {
+        switch choice {
+        case .knurl: "For Knurl, size is the pitch."
+        case .hex: "For Hex, size is across the flats."
+        case .voronoi: "For Voronoi, size is the mean cell."
+        case .image: "For Image, size is the picture's width."
+        case .field: "For Field, the field wired in, held to 0 to 1, is the height."
+        }
     }
 
     /// "Faces: none picked", "Faces: 1 picked", "Faces: 2 picked".
@@ -99,7 +117,9 @@ public enum TextureWording {
     /// T12: the finest detail with 2 decimals and the resolution a quarter of it, rounded down to 0.01 mm and never under it (R7).
     public static func detail(_ finest: Double) -> String {
         let wanted = max(0.01, (finest / 4 * 100 + 1e-9).rounded(.down) / 100)
-        return "The texture's finest detail is \(fixed(finest, 2)) mm; export at \(fixed(wanted, 2)) mm or finer to keep it."
+        // F21: under 0.01 mm the detail keeps enough decimals to show a nonzero digit.
+        let decimals = finest >= 0.01 || finest <= 0 ? 2 : Int(-log10(finest).rounded(.down)) + 1
+        return "The texture's finest detail is \(fixed(finest, decimals)) mm; export at \(fixed(wanted, 2)) mm or finer to keep it."
     }
 
     private static func fixed(_ value: Double, _ decimals: Int) -> String {
