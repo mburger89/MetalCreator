@@ -68,7 +68,9 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    # A warm run takes 65 to 75 minutes. When the GitHub Actions cache has been evicted (the repository's 10 GB limit), OpenCascade
+    # and SDL_shadercross rebuild first, about 70 minutes more, and x86_64 ran out of 150 twice (run 48474809245, 2026-12-10).
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
