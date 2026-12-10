@@ -11,7 +11,7 @@ import Testing
 /// The Texture node (7d-1, surface textures §5) on real OpenCascade solids through the real Evaluator: the knurled handle (the small one, Ø10 × 10 mm chamfered 1, shared: see
 /// `SmallHandle`), a plate a millimetre thick, a lofted B-spline face, a cone and a torus. The Fake kernel has no normals on side faces, so these are where the
 /// curved faces are tried. Charts are counted per solid and face (`TextureChartCache.bakes(of:face:)`), never by global counts.
-struct TextureOCCTTests {
+struct TextureOCCTTests: TextureOCCTRigging {
     let kernel = OCCTKernel()
 
     // MARK: The handle
