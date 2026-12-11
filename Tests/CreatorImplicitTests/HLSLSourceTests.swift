@@ -175,6 +175,16 @@ struct HLSLSourceTests {
         }
     }
 
+    /// The `place` kernel has exactly three `sdf` call sites: `fa`, `fb` and the one inside the snap's seven-tap loop. DXC inlines every
+    /// call, and lavapipe's LLVM JIT compiles each inlined copy of the whole tree; nine call sites (the value and six gradient taps
+    /// written out) took the 5-layer "mixed patterns, nested, plate" fixture past 13 GB of compiler memory and killed CI's Linux test
+    /// process (2026-12-11). `fa` and `fb` stay direct because looping them crashed lavapipe's place dispatch.
+    @Test func thePlaceKernelCallsSdfFromThreeSitesNotNine() {
+        let place = HLSLMeshShaderLibrary.place
+        #expect(place.components(separatedBy: "sdf(").count - 1 == 3)
+        #expect(place.contains("[loop]"))
+    }
+
     @Test func theUniformBlockIsSixteenWords() {
         #expect(MemoryLayout<KernelParameters>.stride == 64 && KernelParameters().bytes.count == 64)
         let members = HLSLShaderLibrary.prelude.split(separator: ";").filter { $0.contains("uint g") || $0.contains("float g") }

@@ -20,11 +20,7 @@ import Testing
 /// is 5e-4 mm at 4 m, so D13's 1e-4 mm cannot hold for a far part (`MetalMeshingLimitsTests` checks that one's bounds to 1 mm).
 /// The normals (dot product at least 0.9999 on the same samples, 0.999 whole) and the enclosed volume (1e-3, and positive: a
 /// reversed winding is negative) are held too, because `MeshTopology` sees neither an inverted normal nor an inside-out mesh.
-///
-/// The mesh case runs one at a time (`MeshCaseGate`): its parameterized cases would otherwise run at once, each holding its fixture,
-/// a CPU mesh, a GPU mesh and their sample arrays, which needed more than 12 GB (the 2026-12-11 CI failure: the Linux process was
-/// killed, the Windows target ran to the job's limit).
-@Suite(.serialized, .enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
+@Suite(.enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
 struct GPUMeshAgreementTests {
     /// Errata D13: vertices within 1e-4 mm after the snap.
     static let vertexTolerance: Float = 1e-4
@@ -101,9 +97,9 @@ struct GPUMeshAgreementTests {
                 "\(engineName), \(name): volume \(gpu.signedVolume) against \(cpu.signedVolume)")
     }
 
-    @Test(.serialized, arguments: GPUEnginesUnderTest.names, names)
+    @Test(arguments: GPUEnginesUnderTest.names, names)
     func theGPUMeshAgreesWithTheCPUMesh(_ engineName: String, _ name: String) async throws {
-        try await MeshCaseGate.shared.run { try await Self.agreement(engineName, name) }
+        try await Self.agreement(engineName, name)
     }
 
     static func agreement(_ engineName: String, _ name: String) async throws {
@@ -157,7 +153,7 @@ struct GPUMeshAgreementTests {
     /// rounding (2e-5 mm) into slides of up to 2e-3 mm along near-tangent mesh edges, so the vertices inside a cylinder of
     /// `GPUFixtures.singularSetExclusion` about the axis are left out and the rest are held to D17's allowance (spec Errata D20). The
     /// topology and the volume are not compared: the exclusion's inside may differ by a triangle or two.
-    @Test(.serialized, arguments: GPUEnginesUnderTest.names, GPUFixtures.singularSetNames)
+    @Test(arguments: GPUEnginesUnderTest.names, GPUFixtures.singularSetNames)
     func theGPUMeshAgreesAwayFromTheSingularSet(_ engineName: String, _ name: String) async throws {
         let engine = try GPUEnginesUnderTest.engine(engineName)
         let solid = try #require(LatticeFixtures.faceAll.first { $0.name == name }?.solid)
@@ -180,7 +176,7 @@ struct GPUMeshAgreementTests {
                 "\(engineName), \(name): a normal differs: dot \(pipeline.smallestNormalDot)")
     }
 
-    @Test(.serialized, arguments: GPUEnginesUnderTest.names, ["sphere", "box", "smooth union", "graded offset"])
+    @Test(arguments: GPUEnginesUnderTest.names, ["sphere", "box", "smooth union", "graded offset"])
     func withoutTheSnapTheVerticesStillAgreeAndTheNormalsAreZero(_ engineName: String, _ name: String) async throws {
         let engine = try GPUEnginesUnderTest.engine(engineName)
         let solid = try #require(GPUFixtures.all.first { $0.name == name }?.solid)

@@ -173,11 +173,24 @@ enum HLSLMeshShaderLibrary {
         precise float3 normal = float3(0.0f, 0.0f, 0.0f);
         if (gSnap != 0u) {
             precise float delta = gResolution / 4.0f, limit = gResolution / 2.0f;
-            precise float value = sdf(position);
-            precise float3 gradient = float3(
-                (sdf(position + float3(delta, 0.0f, 0.0f)) - sdf(position - float3(delta, 0.0f, 0.0f))) / (2.0f * delta),
-                (sdf(position + float3(0.0f, delta, 0.0f)) - sdf(position - float3(0.0f, delta, 0.0f))) / (2.0f * delta),
-                (sdf(position + float3(0.0f, 0.0f, delta)) - sdf(position - float3(0.0f, 0.0f, delta))) / (2.0f * delta));
+            // Tap 0 is the value at `position`; taps 1 to 6 are +delta and -delta along x, y and z. One `sdf` call site serves all
+            // seven: every call site is a full inlined copy of the tree (DXC inlines), and the driver compiler (lavapipe's LLVM JIT)
+            // builds each one, so seven written-out calls made a deep tree's compile need over 13 GB (2026-12-11). `fa` and `fb` stay
+            // direct calls: looping them crashed lavapipe's place dispatch.
+            precise float t0 = 0.0f, t1 = 0.0f, t2 = 0.0f, t3 = 0.0f, t4 = 0.0f, t5 = 0.0f, t6 = 0.0f;
+            [loop] for (uint tap = 0u; tap < 7u; ++tap) {
+                precise float3 q = position;
+                precise float offset = ((tap & 1u) != 0u) ? delta : -delta;
+                if (tap > 0u) {
+                    uint along = (tap - 1u) / 2u;
+                    if (along == 0u) { q.x += offset; } else if (along == 1u) { q.y += offset; } else { q.z += offset; }
+                }
+                precise float v = sdf(q);
+                if (tap == 0u) { t0 = v; } else if (tap == 1u) { t1 = v; } else if (tap == 2u) { t2 = v; } else if (tap == 3u) { t3 = v; }
+                else if (tap == 4u) { t4 = v; } else if (tap == 5u) { t5 = v; } else { t6 = v; }
+            }
+            precise float value = t0;
+            precise float3 gradient = float3((t1 - t2) / (2.0f * delta), (t3 - t4) / (2.0f * delta), (t5 - t6) / (2.0f * delta));
             precise float squared = dot(gradient, gradient);
             if (squared > 1e-12f) {
                 normal = gradient / sqrt(squared);
