@@ -43,11 +43,11 @@ extension HLSLImplicitEngine {
             guard let source = program.kernels[kernel] else {
                 throw ImplicitCompileError.unsupported("a solid compiled for Metal, not HLSL")
             }
-            if let known = meshPipelineCache[source.digest] { return known }
+            if let known = cachedMeshPipeline(source.digest) { return known }
             let made = try await backend.makePipeline(source)
-            if let raced = meshPipelineCache[source.digest] { return raced }
+            if let raced = cachedMeshPipeline(source.digest) { return raced }
             meshCompileCount += 1
-            meshPipelineCache[source.digest] = made
+            keepMeshPipeline(made, for: source.digest)
             return made
         }
         return HLSLMeshPipelines(clear: try await pipeline(.clear), sample: try await pipeline(.sample),
