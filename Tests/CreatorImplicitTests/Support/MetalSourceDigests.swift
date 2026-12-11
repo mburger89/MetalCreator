@@ -86,6 +86,7 @@ enum MetalSourceDigests {
         "image tiled, cylinder": "bf1d1aec1bb35842",
         "image untiled across the cut, cylinder": "bf1d1aec1bb35842",
         "image untiled, mirrored plate": "07e1c0e164cf0289",
+        "mixed patterns, nested, plate": "046ab50b4a1bdd73",
         "field noise, plate": "0b366415253f68fa",
         "field gradient past one, cylinder": "0831dbfb377197b1",
     ]

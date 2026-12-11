@@ -72,7 +72,7 @@ struct TexturePatternNodeTests {
 
     // MARK: Numbers
 
-    @Test(arguments: [1, 2, 3, 4]) func aSizeOfNothingIsRefusedForEveryPattern(_ pattern: Int) async throws {
+    @Test(arguments: [0, 1, 2, 3]) func aSizeOfNothingIsRefusedForEveryPatternButField(_ pattern: Int) async throws {
         for size in [0.0, -1.0, Double.nan, Double.infinity] {
             let (rig, node, images) = try await make(pattern, ["size": .number(size)])
             let message = try await rig.h.run([node], images: images).error(node)
@@ -94,10 +94,30 @@ struct TexturePatternNodeTests {
     @Test func aHexWallIsCheckedAgainstTheClosedSize() throws {
         let closed = TextureClosure.hex(size: 1, rotation: 0, wall: 0.98, flank: .pi / 4, cells: false, turns: (5.0, nil))
         #expect(abs(closed.pattern.size - 5 / (3 * 3.0.squareRoot())) < 1e-9)
-        #expect(throws: NodeError.invalidValue(TextureWording.wallTooWide)) {
-            try TexturePatternSetup.checkWall(0.98, size: closed.pattern.size, .hex)
+        #expect(throws: NodeError.invalidValue(TextureWording.wallTooWideForClosedSize(closed.pattern.size))) {
+            try TexturePatternSetup.checkWall(0.98, size: closed.pattern.size, .hex, closed: true)
         }
+        #expect(TextureWording.wallTooWideForClosedSize(0.989)
+            == "“wall” must be less than the size the pattern closes with round this face, 0.989 mm.")
         #expect(throws: Never.self) { try TexturePatternSetup.checkWall(0.98, size: 1, .hex) }
+    }
+
+    @Test func aVoronoiWallIsCheckedAgainstTheClosedSize() throws {
+        #expect(throws: NodeError.invalidValue(TextureWording.voronoiWallTooWideForClosedSize(0.9))) {
+            try TexturePatternSetup.checkWall(0.8, size: 0.9, .voronoi, closed: true)
+        }
+        #expect(TextureWording.voronoiWallTooWideForClosedSize(0.9)
+            == "For Voronoi, “wall” must be less than 0.8 times the size the pattern closes with round this face, 0.900 mm.")
+        #expect(throws: Never.self) { try TexturePatternSetup.checkWall(0.7, size: 0.9, .voronoi, closed: true) }
+    }
+
+    @Test func aFieldIgnoresItsHiddenSize() async throws {
+        for size in [0.0, -1.0, 1000.0] {
+            let (rig, node, images) = try await make(4, ["size": .number(size)])
+            #expect(try await rig.h.run([node], images: images).error(node) == nil)
+        }
+        let (rig, node, images) = try await make(1, ["size": .number(0)])
+        #expect(try await rig.h.run([node], images: images).error(node) == "“size” must be between 0.2 and 100 mm.")
     }
 
     @Test(arguments: [

@@ -81,7 +81,7 @@ extension TextureFixtures {
         "voronoi ridges, plate", "voronoi cells, cylinder", "voronoi ridges, torus", "voronoi ridges flank 80 margin 0.1, plate",
         "voronoi cells, two cells round, cylinder",
         "image untiled, plate", "image tiled, cylinder", "image untiled across the cut, cylinder", "image untiled, mirrored plate",
-        "image on two layers, plate",
+        "image on two layers, plate", "mixed patterns, nested, plate",
         "field noise, plate", "field gradient past one, cylinder",
     ]
 
@@ -157,9 +157,24 @@ extension TextureFixtures {
                                        imageLayer(side, image: picture, width: 6, depth: 0.4),
                 ]), plate.box)
             }
+        case "mixed patterns, nested, plate":
+            return mixedPatterns().map { ($0, SyntheticTexture.defaultPlate.box) }
         default:
             return nil
         }
+    }
+
+    /// One tree holding a knurl, a hex, a Voronoi, a picture and a field layer, as nested Textures (a small plate), so every library piece
+    /// is emitted together and compiled once for Metal and HLSL.
+    private static func mixedPatterns() -> ImplicitSolid? {
+        let plate = SyntheticTexture.defaultPlate
+        guard let picture = GPUFixtures.picture else { return nil }
+        let noise = GPUFixtures.graded(.noise(seed: 5, scale: 4, octaves: 2), range: 0...1)
+        let inner = ImplicitSolid.texture(plate.body, [imageLayer(plate, image: picture, width: 12, rotation: 30, depth: 0.2)])
+        let middle = ImplicitSolid.texture(inner, [hexLayer(plate, size: 3, wall: 0.4, depth: 0.2),
+                                                   voronoiLayer(plate, size: 3, seed: 7, wall: 0.4, depth: -0.2),
+        ])
+        return .texture(middle, [layer(plate, depth: .constant(-0.2)), fieldLayer(plate, grading: noise, depth: 0.2)])
     }
 
     static var patternWrapPoints: [(name: String, points: [Vector3])] {

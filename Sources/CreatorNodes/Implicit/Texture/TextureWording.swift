@@ -40,6 +40,16 @@ public enum TextureWording {
     /// F6: Voronoi's walls never grow past 0.8 times the size.
     public static let voronoiWallTooWide = "For Voronoi, “wall” must be less than 0.8 times “size”."
 
+    /// F6 against the size the closure used: `closed` is that size, which may be smaller than the typed one.
+    public static func wallTooWideForClosedSize(_ closed: Double) -> String {
+        "“wall” must be less than the size the pattern closes with round this face, \(fixed(closed, 3)) mm."
+    }
+
+    /// F6 for Voronoi against the closed size.
+    public static func voronoiWallTooWideForClosedSize(_ closed: Double) -> String {
+        "For Voronoi, “wall” must be less than 0.8 times the size the pattern closes with round this face, \(fixed(closed, 3)) mm."
+    }
+
     /// A rotation or offset that is not a number: `name` is its socket.
     public static func notFinite(_ name: SocketName) -> String { "“\(name)” must be a finite number." }
 
@@ -117,8 +127,9 @@ public enum TextureWording {
     /// T12: the finest detail with 2 decimals and the resolution a quarter of it, rounded down to 0.01 mm and never under it (R7).
     public static func detail(_ finest: Double) -> String {
         let wanted = max(0.01, (finest / 4 * 100 + 1e-9).rounded(.down) / 100)
+        // `-Int(x) + 1` is (-Int(x)) + 1: 0.004 gives log10 = -2.4, rounded down -3, so 3 + 1 = 4 decimals (0.0040).
         // F21: under 0.01 mm the detail keeps enough decimals to show a nonzero digit.
-        let decimals = finest >= 0.01 || finest <= 0 ? 2 : Int(-log10(finest).rounded(.down)) + 1
+        let decimals = finest >= 0.01 || finest <= 0 ? 2 : -Int(log10(finest).rounded(.down)) + 1
         return "The texture's finest detail is \(fixed(finest, decimals)) mm; export at \(fixed(wanted, 2)) mm or finer to keep it."
     }
 

@@ -1059,7 +1059,18 @@ BENCH load after: 7.61 5.98 12.07
 
 | Row | What | Budget | Measured | |
 |---|---|---|---|---|
-| `texture-2` | STL export of the hex plate at 0.1 mm, the whole pipeline | 30 s | result: not yet measured (needs an idle Mac; record the MetalUI commit and the machine) | |
+| `texture-2` | STL export of the hex plate at 0.1 mm, the whole pipeline | 30 s | 2,047 ms; peak 1,025 MB; STL 77 MB; 1,635,840 chart samples | met |
+
+Measured 2026-12-10, release, Mac18,5 (12 cores, macOS 27.2.1), the sibling MetalUI checkout at 974ed103, one-minute load 6.19 before the run. The 7d-2 run of rows `texture-1` to `texture-1x`, with 7d-1's numbers above for comparison:
+
+| Row | 7d-2 run | Budget | |
+|---|---|---|---|
+| `texture-1` | 17.37 ms | 150 ms | met |
+| `texture-1e` | 16.34 ms | 150 ms | met |
+| `texture-1c` | 2,362.89 ms | 3,000 ms | met |
+| `texture-1x` | 5,875 ms; peak 1,001 MB | 60 s, 4 GB | met |
+
+texture-1c rose from 2.23 s (7d-1) by 0.13 s: that is the handedness vote the chart now takes. texture-1 and texture-1e read 17.4 and 16.3 ms against 7d-1's 11.9 and 11.6 ms (the load was 6.19, not idle).
 
 ## Zebra stripes
 

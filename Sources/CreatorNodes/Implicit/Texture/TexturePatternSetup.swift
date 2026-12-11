@@ -8,10 +8,11 @@ enum TexturePatternSetup {
     static let wallRange = 0.05...10.0
     static let flankRange = 10.0...80.0
 
-    /// The pattern's numbers checked, then its picture loaded or its field graded. `size` is checked again here, and `margin` by the node.
+    /// The pattern's numbers checked, then its picture loaded or its field graded. `size` is checked here (not for Field, which hides it), and `margin` by the node.
     static func read(_ inputs: NodeInputs, _ choice: TexturePatternChoice, body: ImplicitSolid, kernel: any Kernel,
                      context: EvalContext) async throws -> TexturePatternRequest {
-        let size = try TextureNode.limited("size", TextureNode.sizeRange, unit: " mm", inputs)
+        // Field has no size row, so its stored size is not checked (V13).
+        let size = choice == .field ? 0 : try TextureNode.limited("size", TextureNode.sizeRange, unit: " mm", inputs)
         switch choice {
         case .knurl:
             let form = KnurlForm(rawValue: try inputs.choice("knurl", options: KnurlForm.options)) ?? .diamond
@@ -59,11 +60,11 @@ enum TexturePatternSetup {
             return (.knurl(closed.pattern), closed.change.map { [TextureWording.note(for: $0)] } ?? [])
         case .hex(let size, let rotation, let wall, let flank, let style):
             let closed = TextureClosure.hex(size: size, rotation: rotation, wall: wall, flank: flank, cells: style == .cells, turns: turns)
-            try checkWall(wall, size: closed.pattern.size, .hex)
+            try checkWall(wall, size: closed.pattern.size, .hex, closed: true)
             return (.hex(closed.pattern), closed.changes.map(TextureWording.note(for:)))
         case .voronoi(let size, let seed, let wall, let flank, let style):
             let closed = TextureClosure.voronoi(size: size, seed: seed, wall: wall, flank: flank, cells: style == .cells, turns: turns)
-            try checkWall(wall, size: closed.pattern.size, .voronoi)
+            try checkWall(wall, size: closed.pattern.size, .voronoi, closed: true)
             return (.voronoi(closed.pattern), closed.changes.map(TextureWording.note(for:)))
         case .image(let picture, let size, let rotation, let offsetU, let offsetV, let tiled):
             let typed = ImagePattern(image: picture, width: size, rotation: rotation, offsetU: offsetU, offsetV: offsetV, tiled: tiled)
@@ -76,12 +77,18 @@ enum TexturePatternSetup {
     }
 
     /// F6: Hex refuses a wall as wide as its cells; Voronoi one past `VoronoiPattern.wallLimit` times its size. Other patterns have none.
-    static func checkWall(_ wall: Double, size: Double, _ choice: TexturePatternChoice) throws {
+    /// `closed` is true for the re-check against the size the closure used, which names that size instead of the typed “size”.
+    static func checkWall(_ wall: Double, size: Double, _ choice: TexturePatternChoice, closed: Bool = false) throws {
         switch choice {
         case .hex:
-            guard wall < size else { throw NodeError.invalidValue(TextureWording.wallTooWide) }
+            guard wall < size else {
+                throw NodeError.invalidValue(closed ? TextureWording.wallTooWideForClosedSize(size) : TextureWording.wallTooWide)
+            }
         case .voronoi:
-            guard wall < VoronoiPattern.wallLimit * size else { throw NodeError.invalidValue(TextureWording.voronoiWallTooWide) }
+            guard wall < VoronoiPattern.wallLimit * size else {
+                throw NodeError.invalidValue(closed ? TextureWording.voronoiWallTooWideForClosedSize(size)
+                                                    : TextureWording.voronoiWallTooWide)
+            }
         case .knurl, .image, .field:
             break
         }

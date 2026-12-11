@@ -55,7 +55,6 @@ public enum TextureNode: NodeDefinition {
             throw NodeError.invalidValue(TextureWording.notFromToImplicit)
         }
         let choice = TexturePatternChoice(rawValue: try inputs.choice("pattern", options: patterns)) ?? .knurl
-        _ = try limited("size", sizeRange, unit: " mm", inputs)
         let margin = try limited("margin", marginRange, unit: " mm", inputs)
         let request = try await TexturePatternSetup.read(inputs, choice, body: body, kernel: kernel, context: context)
         let resolved = try TextureFaces.resolve(try TextureFaces.picks(context), on: solid)
