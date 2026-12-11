@@ -66,14 +66,6 @@ struct TextureNodeTests {
         #expect(report.error(node) == "The picked face isn't on the solid this body came from. Pick it again on that solid.")
     }
 
-    @Test(arguments: [(1, "Hex"), (2, "Voronoi"), (3, "Image"), (4, "Field")])
-    func aPatternNotYetBuiltIsRefusedInWords(_ index: Int, _ name: String) async throws {
-        var rig = TextureRig()
-        let node = rig.texture(over: rig.implicit, ["pattern": .integer(index)])
-        rig.h.set(node, NodeSetting.textureFaces, .facePicks([try await rig.pick()]))
-        #expect(try await rig.h.run([node]).error(node) == "The \(name) pattern isn't available yet; Knurl is the only one so far.")
-    }
-
     @Test(arguments: [
         ("pattern", 5, "Choose Knurl, Hex", "for “pattern”."), ("pattern", -1, "Choose Knurl, Hex", "for “pattern”."),
         ("knurl", 3, "Choose Straight, Diagonal", "for “knurl”."), ("knurl", -1, "Choose Straight, Diagonal", "for “knurl”."),
@@ -248,7 +240,7 @@ struct TextureNodeTests {
 
     // MARK: The inspector and the wording
 
-    @Test func theInspectorShowsOnlyKnurlsRows() throws {
+    @Test func theInspectorShowsOnlyTheActivePatternsRows() throws {
         func controls(_ settings: [SocketName: ConstantValue]) throws -> [InspectorControl] {
             var node = BuiltInNodes.registry.makeNode(TextureNode.typeID)
             node.inputValues.merge(settings) { _, given in given }
@@ -256,7 +248,7 @@ struct TextureNodeTests {
         }
         let none = try controls([:])
         #expect(none.first == .note("Faces: none picked"))
-        #expect(!none.contains(.segmented("pattern", options: TextureNode.patterns)) && !none.contains(.slider("pattern")))
+        #expect(none.contains(.segmented("pattern", options: TextureNode.patterns)))
         #expect(none.contains(.button(title: "Pick Faces in View…", action: .pickTextureFaces)))
         #expect(none.contains(.button(title: "Clear Faces", action: .clearTextureFaces)))
         #expect(none.contains(.slider("angle")), "the default is Diamond")
@@ -268,6 +260,7 @@ struct TextureNodeTests {
         #expect(try controls([NodeSetting.textureFaces: .facePicks([pick, pick])]).first == .note("Faces: 2 picked"))
         let last = try #require(none.last)
         #expect(last == .note("For Knurl, size is the pitch. " + TextureWording.help))
+        #expect(none[3] == .segmented("pattern", options: TextureNode.patterns), "the pattern row is the fourth control")
     }
 
     @Test func theNotesReadAsTheSpecWritesThem() {
@@ -277,6 +270,13 @@ struct TextureNodeTests {
             == "The pattern is scaled 1.02 times along u and 0.99 times along v, at 28.6°, so it closes round the face.")
         #expect(TextureWording.stretch(1.6) == "The face stretches the texture up to 1.6 times; it will look uneven there.")
         #expect(TextureWording.singular == "The face is singular near its axis or a point; the texture fades out there.")
+        #expect(TextureWording.sizeNote(4.012) == "The size is 4.012 mm so the pattern closes round the face.")
+        #expect(TextureWording.stretchedNote(u: 1.02, v: 0.99)
+            == "The pattern is scaled 1.02 times along u and 0.99 times along v so it closes round the face.")
+        #expect(TextureWording.hexRotationNote(.pi / 2) == "The rotation is 90° so the hexes close round the face.")
+        #expect(TextureWording.pictureRotationNote(.pi) == "The rotation is 180° so the picture closes round the face.")
+        #expect(TextureWording.pictureRotationNote(-.pi / 2) == "The rotation is 270° so the picture closes round the face.")
+        #expect(TextureWording.note(for: .pitch(1.047)) == TextureWording.pitchNote(1.047))
     }
 
     /// Checks the sockets' defaults in `TextureNode.inputs` (a node is seeded from those, not from `inputValues`).

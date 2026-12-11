@@ -36,6 +36,8 @@ public struct SeededRandom: Sendable {
         case scatter = 0x5363_6174_7472_5F31
         /// Voronoi Lattice's built-in seeds: "Voronoi_".
         case voronoi = 0x566F_726F_6E6F_695F
+        /// Texture's Voronoi seeds: "TxVoro_1".
+        case textureVoronoi = 0x5478_566F_726F_5F31
     }
 
     private let start: UInt64

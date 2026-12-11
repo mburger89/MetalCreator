@@ -16,10 +16,16 @@ extension CPUEvaluation {
         guard mask > 0 else { return 0 }
         let fade = Self.smoothstep(chart.boundary.channelValue(at: p) / layer.margin)
         guard fade > 0 else { return 0 }
-        let (u, v) = chart.coordinates(at: p)
         let depth = value(layer.depth, at: p)
+        // A field reads the point, not the chart's coordinates (V8): the mask and the fade still apply.
+        if case .field(let grading) = layer.pattern { return mask * fade * depth * min(max(value(grading, at: p), 0), 1) }
+        let (u, v) = layer.patternCoordinates(at: p)
         let relief = switch layer.pattern {
         case .knurl(let knurl): knurl.relief(u: u, v: v, depth: depth)
+        case .hex(let hex): hex.relief(u: u, v: v, depth: depth)
+        case .voronoi(let voronoi): voronoi.relief(u: u, v: v, depth: depth)
+        case .image(let image): image.relief(u: u, v: v, depth: depth)
+        case .field: 0.0
         }
         return mask * fade * relief
     }

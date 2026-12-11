@@ -7,6 +7,14 @@ public enum TextureClosure {
         case pitch(Double)
         /// The pattern was scaled along u and v; `faceAngle` is the groove angle on the face, in radians.
         case scaled(u: Double, v: Double, faceAngle: Double)
+        /// A lattice's size was adjusted so a whole number of cells goes round (V5), in millimetres.
+        case size(Double)
+        /// A lattice was scaled along u and v so both coordinates close (V5).
+        case stretched(u: Double, v: Double)
+        /// Hex's rotation snapped to a class, in radians.
+        case hexRotation(Double)
+        /// A picture's rotation snapped to a quarter turn, in radians.
+        case pictureRotation(Double)
     }
 
     private static let tolerance = 1e-6

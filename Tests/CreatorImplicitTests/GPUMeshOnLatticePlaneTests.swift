@@ -6,7 +6,8 @@ import Testing
 /// on D3D12 the noisy shell's outer surface is the bounds face x = -8, where the field is 0 give or take an ulp, so the place kernel met
 /// an edge whose re-evaluated ends were equal, `fa / (fa - fb)` was ±inf or NaN, and a vertex had z = -inf and a zero normal).
 /// The meshes have only finite vertices and normals, and agree with the CPU's.
-@Suite(.enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
+/// Serialized, as `GPUMeshAgreementTests`: one case at a time, so the meshes of every case are not in memory at once.
+@Suite(.serialized, .enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
 struct GPUMeshOnLatticePlaneTests {
     /// Boxes with sharp edges and faces on the bounds, meshed at voxel sizes that divide them, so the faces are lattice planes and the
     /// samples there are exactly 0; and the noisy shell, whose outer surface is the box's face.
@@ -43,7 +44,7 @@ struct GPUMeshOnLatticePlaneTests {
     /// ±2.98e-8 there and the mesh grew a ragged cap on the face (11,764 triangles against 10,288); the HLSL is `precise` since (spec D21 (7)).
     /// Native Metal's fast math gave +5.96e-8 at every such point (outside, like the CPU, but by rounding); its libraries are compiled with
     /// safe math and precise functions since 2026-10-23 (`MetalImplicitEngine.exactCompileOptions`), so it is exact by construction too.
-    @Test(arguments: GPUEnginesUnderTest.names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names)
     func theFieldIsExactlyTheCPUsOnTheBoundsFaces(_ engineName: String) async throws {
         let solid = try #require(Self.solids.first { $0.name == "noisy shell" }?.solid)
         let engine = try GPUEnginesUnderTest.engine(engineName)
@@ -57,7 +58,7 @@ struct GPUMeshOnLatticePlaneTests {
             """)
     }
 
-    @Test(arguments: GPUEnginesUnderTest.names, names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names, names)
     func aSurfaceOnALatticePlaneMeshesFiniteAndLikeTheCPU(_ engineName: String, _ name: String) async throws {
         let fixture = try #require(Self.solids.first { $0.name == name })
         let (solid, resolution) = (fixture.solid, fixture.resolution)

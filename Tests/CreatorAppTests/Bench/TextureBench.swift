@@ -16,6 +16,7 @@ import CreatorOCCT
 /// - texture-1c: the face chart baked cold, `TextureChartBaker.bake` alone: 3,000 ms, the spec's estimate. Plan R4 expected about 10 s, and
 ///   T18 says a miss is re-measured, not met by narrowing the band.
 /// - texture-1x: the export of the handle to an STL at 0.05 mm, the whole pipeline: 60 s and a peak memory under 4 GB.
+/// - texture-2 (7d-2): the export of a 60 × 40 × 10 mm plate with a Hex skin on its top face (size 4, wall 0.6, depth +0.5) to an STL at 0.1 mm: 30 s.
 @MainActor
 @Suite(.serialized, .enabled(if: Bench.isRequested, "set METALCREATOR_BENCH=1 (scripts/bench.sh)"))
 struct TextureBench {
@@ -23,6 +24,7 @@ struct TextureBench {
     static let editBudget = 150.0
     static let bakeBudget = 3_000.0
     static let exportBudget = 60_000.0
+    static let exportBudget2 = 30_000.0
     static let memoryBudget = 4_000_000_000
 
     /// The Texture node's layer chart in `report`, or nil when it made none.
@@ -141,6 +143,33 @@ struct TextureBench {
         let peak = ImplicitBenchFixtures.peakMemory
         print("BENCH texture-1x peak memory: \(peak / 1_000_000) MB; budget \(Self.memoryBudget / 1_000_000) MB: "
               + (peak <= Self.memoryBudget ? "met" : "missed") + "; STL \(size / 1_000_000) MB")
+    }
+
+    @Test func texture2_hexSkinExportAtATenth() async throws {
+        guard Bench.requireRelease() else { return }
+        let kernel = OCCTKernel()
+        let plate = try await HexPlate.make(kernel: kernel)
+        let app = await makeApp(plate.builder.graph, kernel: kernel)
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).stl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let clock = ContinuousClock()
+        let start = clock.now
+        try await app.export(.stl, to: url)
+        var samples = BenchSamples("texture-2 export of the hex plate at 0.1 mm (STL, whole pipeline)")
+        samples.append(from: start, to: clock.now)
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        #expect(size > 84, "the file has triangles")
+        print(samples.line(budget: Self.exportBudget2))
+        let peak = ImplicitBenchFixtures.peakMemory
+        // The chart's sample count: baked once more, outside the timing, from the part the fixture picked.
+        var count = 0
+        let tops = plate.part.topology.faces.filter { $0.kind == .plane && ($0.normal?.z ?? 0) > 0.5 }
+        if let top = tops.max(by: { $0.centroid.z < $1.centroid.z }) {
+            let baked = try await ImplicitBakeCache().baked(for: plate.part, tolerance: 0.01, kernel: kernel)
+            let chart = try await TextureChartBaker.bake(blocks: baked.blocks, face: top.id, bandDepth: 2, kernel: kernel)
+            count = chart.mask.storedBlockCount * DistanceBlocks.blockSize * DistanceBlocks.blockSize * DistanceBlocks.blockSize
+        }
+        print("BENCH texture-2 peak memory: \(peak / 1_000_000) MB; STL \(size / 1_000_000) MB; chart samples \(count)")
     }
 }
 #endif

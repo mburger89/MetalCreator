@@ -19,17 +19,23 @@ public actor HLSLImplicitEngine: ImplicitGPUEngine {
     private var pipelines: [String: (pipeline: any ComputePipeline, used: Int)] = [:]
     private var prepared: [UUID: Prepared] = [:]
     private var clock = 0
+    /// The meshing pipelines kept (`meshPipelineLimit`; a test lowers it with `setMeshPipelineLimit`).
+    private(set) var meshLimit = HLSLImplicitEngine.meshPipelineLimit
 
     private static let preparedLimit = 8
     /// How many evaluation pipelines are kept (Metal's `pipelineLimit`).
     static let pipelineLimit = 64
+    /// How many meshing pipelines are kept: three per shape that calls `sdf` (the other three are shared), so `pipelineLimit` shapes.
+    static let meshPipelineLimit = pipelineLimit * 3
     /// The most points one dispatch takes (Metal's is 2^22; an SDL dispatch has at most 65,535 groups of 64).
     public static let pointsPerDispatch = 1 << 20
 
     /// Evaluation pipelines compiled (a cache hit doesn't count), as `MetalImplicitEngine.compileCount`.
     public private(set) var compileCount = 0
     /// The meshing pipelines by digest (`+Meshing`), kept like Metal's mesh pipelines; the four that do not call `sdf` are shared by every shape.
-    var meshPipelineCache: [String: any ComputePipeline] = [:]
+    /// Bounded like the evaluation pipelines: past `meshPipelineLimit` the least recently used goes, so a long run over many shapes
+    /// (the GPU mesh agreement suite, 2026-12-11 CI failure) does not keep every pipeline it ever made.
+    var meshPipelineCache: [String: (pipeline: any ComputePipeline, used: Int)] = [:]
     public internal(set) var meshCompileCount = 0
     public internal(set) var meshesMade = 0
     var meshTuning = MeshTuning()
@@ -41,6 +47,26 @@ public actor HLSLImplicitEngine: ImplicitGPUEngine {
         self.name = name
         makeBackend = backend
         self.dispatchSize = max(1, min(dispatchSize, Self.pointsPerDispatch))
+    }
+
+    func setMeshPipelineLimit(_ limit: Int) { meshLimit = max(6, limit) }
+
+    /// The cached meshing pipeline for `digest`, marked used now.
+    func cachedMeshPipeline(_ digest: String) -> (any ComputePipeline)? {
+        guard let known = meshPipelineCache[digest] else { return nil }
+        clock += 1
+        meshPipelineCache[digest] = (known.pipeline, clock)
+        return known.pipeline
+    }
+
+    /// Keeps `pipeline` for `digest` as the most recently used, dropping the least recently used past the limit (never `digest` itself).
+    func keepMeshPipeline(_ pipeline: any ComputePipeline, for digest: String) {
+        clock += 1
+        meshPipelineCache[digest] = (pipeline, clock)
+        while meshPipelineCache.count > meshLimit,
+              let oldest = meshPipelineCache.filter({ $0.key != digest }).min(by: { $0.value.used < $1.value.used })?.key {
+            meshPipelineCache[oldest] = nil
+        }
     }
 
     func setAfterDispatch(_ hook: (@Sendable (Int) async -> Void)?) {

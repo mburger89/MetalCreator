@@ -23,7 +23,7 @@ public actor MetalImplicitEngine: ImplicitGPUEngine {
     let queue: any MTLCommandQueue
     private var pipelines: [ShapeKey: (state: any MTLComputePipelineState, used: Int)] = [:]
     private var prepared: [UUID: Prepared] = [:]
-    private var clock = 0
+    var clock = 0
 
     /// How many compiled solids keep their buffers.
     private static let preparedLimit = 8
@@ -37,8 +37,11 @@ public actor MetalImplicitEngine: ImplicitGPUEngine {
 
     public nonisolated let name = "Metal"
 
-    /// The meshing kernels of each shape (`MetalImplicitEngine+Meshing.swift`).
+    /// The meshing kernels of each shape (`MetalImplicitEngine+Meshing.swift`), at most `pipelineLimit` shapes, the least recently used first out.
     var meshPipelines: [ShapeKey: MeshPipelines] = [:]
+    /// How many shapes' meshing kernels are kept (`pipelineLimit`; a test lowers it).
+    private(set) var meshPipelineLimit = MetalImplicitEngine.pipelineLimit
+    func setMeshPipelineLimit(_ limit: Int) { meshPipelineLimit = max(1, limit) }
     /// The sizes meshing works in.
     var meshTuning = MeshTuning()
     /// How many sets of meshing pipelines were compiled.

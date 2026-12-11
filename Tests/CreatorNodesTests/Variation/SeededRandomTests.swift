@@ -73,6 +73,7 @@ struct SeededRandomTests {
         (SeededRandom.Purpose.reduce, [0xED46_CB32_7858_9E11, 0x2E0B_23F3_B198_49ED, 0x4754_6584_6F85_B6A6]),
         (.values, [0xF9BB_CEF4_C416_28FE, 0xA58E_6243_02BB_490E, 0x2860_470B_EC01_3B99]),
         (.jitter, [0x9673_367E_075B_CECA, 0xEDD4_89D4_9837_C26E, 0xC753_6F39_C67C_D7BC]),
+        (.textureVoronoi, [0xD96E_C9E2_4B9F_DA88, 0x68BB_6AAD_1505_0D71, 0x3B58_DF02_CE23_E02F]),
     ] as [(SeededRandom.Purpose, [UInt64])])
     func eachPurposeHasItsOwnPinnedNumbers(purpose: SeededRandom.Purpose, expected: [UInt64]) {
         let random = SeededRandom(seed: 42, purpose: purpose)
@@ -85,10 +86,15 @@ struct SeededRandomTests {
         #expect([second.value(at: 0), second.value(at: 1)] == [0x5CAC_DAA9_7C6F_B7CC, 0xF62B_5C3A_1A2A_CAAA])
     }
 
+    @Test func theTextureVoronoiSaltIsPinned() {
+        #expect(SeededRandom.Purpose.textureVoronoi.rawValue == 0x5478_566F_726F_5F31)
+    }
+
     @Test func equalSeedsOnDifferentPurposesDrawDifferentNumbers() {
         for seed in -20..<50 {
-            let firsts = [SeededRandom.Purpose.plain, .reduce, .values, .jitter].map { SeededRandom(seed: seed, purpose: $0).value(at: 0) }
-            #expect(Set(firsts).count == 4, "seed \(seed)")
+            let purposes: [SeededRandom.Purpose] = [.plain, .reduce, .values, .jitter, .textureVoronoi]
+            let firsts = purposes.map { SeededRandom(seed: seed, purpose: $0).value(at: 0) }
+            #expect(Set(firsts).count == 5, "seed \(seed)")
         }
     }
 }

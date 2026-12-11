@@ -13,6 +13,8 @@ extension MetalImplicitEngine {
         var number: any MTLComputePipelineState
         var place: any MTLComputePipelineState
         var emit: any MTLComputePipelineState
+        /// The engine's `clock` at its last use, for the least-recently-used eviction.
+        var used = 0
     }
 
     /// `MeshParams` of the shader, field for field.
@@ -194,7 +196,12 @@ extension MetalImplicitEngine {
 
     /// The meshing kernels for `program`'s shape, compiled once: they are the program's source with the kernels appended.
     private func meshPipelines(for program: CompiledImplicit) async throws -> MeshPipelines {
-        if let known = meshPipelines[program.shape] { return known }
+        if var known = meshPipelines[program.shape] {
+            clock += 1
+            known.used = clock
+            meshPipelines[program.shape] = known
+            return known
+        }
         do {
             let source = ImplicitMeshShaderLibrary.source(extending: program)
             let library = try await device.makeLibrary(source: source, options: Self.exactCompileOptions())
@@ -208,8 +215,16 @@ extension MetalImplicitEngine {
             let pipelines = MeshPipelines(sample: made[0], classify: made[1], number: made[2], place: made[3], emit: made[4])
             meshCompileCount += 1
             if let raced = meshPipelines[program.shape] { return raced }
-            meshPipelines[program.shape] = pipelines
-            return pipelines
+            clock += 1
+            var kept = pipelines
+            kept.used = clock
+            meshPipelines[program.shape] = kept
+            // Bounded like the evaluation pipelines (2026-12-11: the GPU mesh agreement suite kept every shape's kernels).
+            while meshPipelines.count > meshPipelineLimit,
+                  let oldest = meshPipelines.filter({ $0.key != program.shape }).min(by: { $0.value.used < $1.value.used })?.key {
+                meshPipelines[oldest] = nil
+            }
+            return kept
         } catch let error as ImplicitCompileError {
             throw error
         } catch {

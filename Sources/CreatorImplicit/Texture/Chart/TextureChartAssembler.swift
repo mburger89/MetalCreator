@@ -54,7 +54,9 @@ public enum TextureChartAssembler {
                             firstSine: first.sine.map(coordinate), second: coordinate(second.primary),
                             secondSine: second.sine.map(coordinate), mask: channel(mask, band: bandDepth + 0.5, lipschitz: slopes.mask),
                             boundary: channel(boundary, band: cap, lipschitz: slopes.boundary), rimShrink: shrink, turns: turns,
-                            slopes: slopes, singularDepth: singularDepth, largestStretch: facts.largestStretch)
+                            slopes: slopes, singularDepth: singularDepth, largestStretch: facts.largestStretch,
+                            handedness: handedness(layout: layout, lookup: lookup, first: firstSamples, second: secondSamples,
+                                                   depth: samples.map(\.depth), mask: mask))
     }
 
     /// M = band · onFace · singular at every sample (R3), 0 for a sample that is not a number; and
@@ -81,5 +83,40 @@ public enum TextureChartAssembler {
             mask[index] = Float(band * onFace * away)
         }
         return (mask, singularDepth)
+    }
+
+    /// V10: the sign of `(grad u x grad v) . grad depth` over the chart's live cells, by majority vote: +1 when (u, v) reads
+    /// right-handed from outside, -1 when mirrored, +1 when nothing votes. Each cell votes by the sign of the determinant of its
+    /// lowest corner's forward differences in the millimetre coordinates and the depth; a cell across a periodic cut is skipped.
+    private static func handedness(layout: TextureChartLayout, lookup: TextureChartLayout.Lookup, first: FaceChartAnalysis.Samples,
+                                   second: FaceChartAnalysis.Samples, depth: [Double], mask: [Float]) -> Double {
+        func millimetres(_ samples: FaceChartAnalysis.Samples, _ index: Int) -> Double {
+            switch samples {
+            case .linear(let values): Double(values[index])
+            case .angle(let cosine, let sine, let radius): Double(atan2(sine[index], cosine[index])) * radius
+            }
+        }
+        func turn(_ samples: FaceChartAnalysis.Samples) -> Double {
+            if case .angle(_, _, let radius) = samples { return 2 * Double.pi * radius }
+            return .infinity
+        }
+        let (turnU, turnV) = (turn(first), turn(second))
+        var vote = 0
+        layout.forEachCell(lookup) { corners in
+            guard corners.min() >= 0, mask[Int(corners[0])] > 0 else { return }
+            let base = Int(corners[0])
+            let origin = (millimetres(first, base), millimetres(second, base), depth[base])
+            var rows: [(Double, Double, Double)] = []
+            for corner in [1, 2, 4] {
+                let index = Int(corners[corner])
+                let step = (millimetres(first, index) - origin.0, millimetres(second, index) - origin.1, depth[index] - origin.2)
+                guard step.0.isFinite, step.1.isFinite, step.2.isFinite, abs(step.0) <= turnU / 2, abs(step.1) <= turnV / 2 else { return }
+                rows.append(step)
+            }
+            let (x, y, z) = (rows[0], rows[1], rows[2])
+            let determinant = x.0 * (y.1 * z.2 - y.2 * z.1) - x.1 * (y.0 * z.2 - y.2 * z.0) + x.2 * (y.0 * z.1 - y.1 * z.0)
+            if determinant > 0 { vote += 1 } else if determinant < 0 { vote -= 1 }
+        }
+        return vote < 0 ? -1 : 1
     }
 }

@@ -16,6 +16,14 @@ enum TextureSolids {
         return extrude
     }
 
+    /// A block 16 × 12 and 4 mm tall: z from 0 to 4.
+    static func block(_ builder: inout GraphBuilder) -> Node {
+        let (rectangle, extrude) = builder.solid(distance: 4)
+        builder.graph.nodes[rectangle.id]?.inputValues["width"] = .number(16)
+        builder.graph.nodes[rectangle.id]?.inputValues["height"] = .number(12)
+        return extrude
+    }
+
     /// A cone of base radius 10 and height 15 (slant 18.03 mm), apex at (0, 0, 15): a triangle on the XZ plane revolved about Z.
     static func cone(_ builder: inout GraphBuilder) -> Node {
         let merge = builder.add(MergeNode.self)

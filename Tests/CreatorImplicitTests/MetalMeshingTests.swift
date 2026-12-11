@@ -70,6 +70,24 @@ struct MetalMeshingTests {
         #expect(await engine.meshesMade == 3)
     }
 
+    /// The meshing kernels are bounded, least recently used first (2026-12-11, as the HLSL engine's cache).
+    @Test func theMeshKernelsKeepTheLimitAndDropTheLeastRecentlyUsedShape() async throws {
+        let engine = try #require(MetalImplicitEngine())
+        await engine.setMeshPipelineLimit(2)
+        for solid in [ImplicitFixtures.sphere, ImplicitFixtures.box, ImplicitFixtures.cylinder] {
+            _ = try await engine.meshBricks(try await engine.compile(solid), try await Self.request(solid, resolution: 0.8)) { _ in }
+            #expect(await engine.meshPipelines.count <= 2)
+        }
+        #expect(await engine.meshCompileCount == 3)
+        let cylinder = ImplicitFixtures.cylinder
+        _ = try await engine.meshBricks(try await engine.compile(cylinder), try await Self.request(cylinder, resolution: 0.8)) { _ in }
+        #expect(await engine.meshCompileCount == 3, "the most recent shape is still cached")
+        let sphere = ImplicitFixtures.sphere
+        _ = try await engine.meshBricks(try await engine.compile(sphere), try await Self.request(sphere, resolution: 0.8)) { _ in }
+        #expect(await engine.meshCompileCount == 4, "the first shape was dropped, so it compiles again")
+        #expect(await engine.meshPipelines.count == 2)
+    }
+
     @Test func progressRisesAndNeverPassesOne() async throws {
         let engine = try #require(MetalImplicitEngine.shared)
         let solid = ImplicitFixtures.cylinder

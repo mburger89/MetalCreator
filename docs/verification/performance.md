@@ -1053,6 +1053,25 @@ BENCH load after: 7.61 5.98 12.07
   sees; the Texture node's result is cached per input value, so a repeated value costs nothing and each round uses a new one.
 - The default `swift test` skips these rows and the full acceptance; both need `METALCREATOR_BENCH=1` and a release build (a debug run records an issue).
 
+### Surface textures (7d-2)
+
+`scripts/bench.sh TextureBench` also runs row `texture-2` (`TextureBench.texture2_hexSkinExportAtATenth`): `HexPlate` (a 60 × 40 × 10 mm box, To Implicit at 0.01 mm, Hex Ridges on its top face: size 4 mm, wall 0.6 mm, flank 45 degrees, depth +0.5 mm, margin 1 mm, Mesh at 0.1 mm export), exported to an STL, the whole pipeline. Release, a GPU, an idle Mac. The default run checks a 16 × 12 × 4 mm copy (`TextureBenchTests.theSmallHexPlateBuildsAndEvaluates`).
+
+| Row | What | Budget | Measured | |
+|---|---|---|---|---|
+| `texture-2` | STL export of the hex plate at 0.1 mm, the whole pipeline | 30 s | 2,047 ms; peak 1,025 MB; STL 77 MB; 1,635,840 chart samples | met |
+
+Measured 2026-12-10, release, Mac18,5 (12 cores, macOS 27.2.1), the sibling MetalUI checkout at 974ed103, one-minute load 6.19 before the run. The 7d-2 run of rows `texture-1` to `texture-1x`, with 7d-1's numbers above for comparison:
+
+| Row | 7d-2 run | Budget | |
+|---|---|---|---|
+| `texture-1` | 17.37 ms | 150 ms | met |
+| `texture-1e` | 16.34 ms | 150 ms | met |
+| `texture-1c` | 2,362.89 ms | 3,000 ms | met |
+| `texture-1x` | 5,875 ms; peak 1,001 MB | 60 s, 4 GB | met |
+
+texture-1c rose from 2.23 s (7d-1) by 0.13 s: that is the handedness vote the chart now takes. texture-1 and texture-1e read 17.4 and 16.3 ms against 7d-1's 11.9 and 11.6 ms (the load was 6.19, not idle).
+
 ## Zebra stripes
 
 Zebra stripes need a finer display mesh (`DisplayAngle.zebra`, 0.05 rad against the usual 0.5), made once when they are switched on. Row `zebra-1` is `Kernel.tessellate` of the §7.2 bracket's part at both angles (30 rounds, the first 5 dropped). Release, `Tests/CreatorAppTests/Bench/ZebraBench.swift`, 2026-11-01, Mac18,5, 12 cores. Load averages (1, 5, 15 min) before the run 1.48 / 6.62 / 8.86, after 4.50 / 6.25 / 8.41; the one-minute figure after includes the release build that preceded the run, and the 1-minute load was under 2 when the timing began, so the run is recorded as idle, not saturated.

@@ -5,10 +5,15 @@ import Foundation
 enum AppTestImages {
     /// A `width` × `height` 8-bit grey PNG of one level (0…255).
     static func png(_ width: Int = 4, _ height: Int = 4, level: Double = 128) -> Data {
+        greyPNG(width, height) { _, _ in UInt8(level.rounded()) }
+    }
+
+    /// A `width` × `height` 8-bit grey PNG whose pixel at (`column`, `row`) is `value(column, row)`, row 0 at the top.
+    static func greyPNG(_ width: Int, _ height: Int, value: (Int, Int) -> UInt8) -> Data {
         var raw: [UInt8] = []
-        for _ in 0..<height {
+        for row in 0..<height {
             raw.append(0)  // filter type 0: the row as it is
-            raw.append(contentsOf: [UInt8](repeating: UInt8(level.rounded()), count: width))
+            for column in 0..<width { raw.append(value(column, row)) }
         }
         var file = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         file.append(chunk("IHDR", bigEndian(UInt32(width)) + bigEndian(UInt32(height)) + [8, 0, 0, 0, 0]))

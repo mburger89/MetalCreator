@@ -33,7 +33,9 @@ extension ImplicitSolid {
         case .voronoi(let lattice):
             [lattice.thickness]
         case .texture(_, let layers):
-            layers.map(\.depth)
+            layers.flatMap { layer in
+                if case .field(let grading) = layer.pattern { [layer.depth, grading] } else { [layer.depth] }
+            }
         }
     }
 
@@ -48,7 +50,9 @@ extension ImplicitSolid {
         var own = gradings.reduce(0) { $0 + $1.estimatedBytes }
         if case .baked(let blocks, _) = self { own += blocks.estimatedBytes }
         if case .voronoi(let lattice) = self { own += lattice.seeds.estimatedBytes }
-        if case .texture(_, let layers) = self { own += layers.reduce(0) { $0 + $1.chart.estimatedBytes } }
+        if case .texture(_, let layers) = self {
+            own += layers.reduce(0) { $0 + $1.chart.estimatedBytes + $1.pictureBytes }
+        }
         own += mappingBytes
         return own + children.reduce(0) { $0 + $1.heldBytes }
     }

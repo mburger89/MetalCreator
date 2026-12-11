@@ -59,7 +59,19 @@ struct GPUMeshAgreementTests {
 
     /// The fixtures that make a surface. (The GPU suite's "implicit leaf" offsets a ball by its own distance and has none, and an
     /// "empty …" fixture is an empty combination, which meshing refuses: `ImplicitMeshingError.empty`.)
-    static let names = GPUFixtures.all.map(\.name).filter { $0 != "implicit leaf" && !$0.hasPrefix("empty") }
+    /// Texture pattern fixtures left out of the mesh comparison, to keep the suite's size: one mesh case per pattern family (hex cells,
+    /// voronoi cells, image, field) plus the mixed tree and the diagonal knurl stay in. The shader pieces they share are the same code
+    /// `GPUAgreementTests` checks on every one of them, point by point.
+    static let meshExcluded: Set<String> = [
+        "hex ridges, plate", "hex ridges, torus", "hex ridges flank 80 margin 0.1, plate",
+        "voronoi ridges, plate", "voronoi cells, cylinder", "voronoi ridges, torus", "voronoi ridges flank 80 margin 0.1, plate",
+        "image untiled, plate", "image tiled, cylinder", "image untiled, mirrored plate", "image on two layers, plate",
+        "field noise, plate",
+    ]
+
+    static let names = GPUFixtures.all.map(\.name).filter {
+        $0 != "implicit leaf" && !$0.hasPrefix("empty") && !meshExcluded.contains($0)
+    }
 
     /// A voxel size off the lattice's round numbers, so no sample lands on a surface, about 60 voxels across the fixture. Coarser
     /// than that the Newton step lands on the kinks of a shell or a noisy field, where its gradient is small and it amplifies the
@@ -87,6 +99,10 @@ struct GPUMeshAgreementTests {
 
     @Test(arguments: GPUEnginesUnderTest.names, names)
     func theGPUMeshAgreesWithTheCPUMesh(_ engineName: String, _ name: String) async throws {
+        try await Self.agreement(engineName, name)
+    }
+
+    static func agreement(_ engineName: String, _ name: String) async throws {
         let engine = try GPUEnginesUnderTest.engine(engineName)
         let solid = try #require(GPUFixtures.all.first { $0.name == name }?.solid)
         let resolution = Self.resolution(of: solid)

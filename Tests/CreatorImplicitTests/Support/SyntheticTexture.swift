@@ -23,6 +23,7 @@ enum SyntheticTexture {
 
     /// The default fixtures, made once: a chart costs a second or two in a debug build.
     static let defaultPlate = plate()
+    static let defaultMirroredPlate = plate(mirrored: true)
     static let defaultPlateSide = plateSide()
     static let defaultCylinder = cylinder()
     static let defaultTorus = torus()
@@ -41,14 +42,15 @@ enum SyntheticTexture {
                RigidMove(origin: Vector3(0, 0, top / 2), xAxis: .unitX, yAxis: .unitY, zAxis: .unitZ))
     }
 
-    /// The top face of the plate: u is x, v is y, the depth is the height above it, and the border is the square's.
-    static func plate(top: Double = 1, half: Double = 10) -> Fixture {
+    /// The top face of the plate: u is x (−x when `mirrored`, so (u, v) reads left-handed from outside), v is y, the depth is the
+    /// height above it, and the border is the square's.
+    static func plate(top: Double = 1, half: Double = 10, mirrored: Bool = false) -> Fixture {
         let facts = FaceParametrization(kind: .plane, uMid: 0, vMid: 0, uScale: 1, vScale: 1)
         return make(box: BoundingBox(min: Vector3(-14, -14, -3), max: Vector3(14, 14, 5)), facts: facts,
                     body: plateBody(top: top, half: half)) { p in
             let (x, y) = (clamp(p.x, -half, half), clamp(p.y, -half, half))
             let clamped = abs(x) == half || abs(y) == half
-            return FaceTextureSample(u: x, v: y, depth: p.z - top, distance: (p - Vector3(x, y, top)).length,
+            return FaceTextureSample(u: mirrored ? -x : x, v: y, depth: p.z - top, distance: (p - Vector3(x, y, top)).length,
                                      boundary: clamped ? 0 : min(half - abs(x), half - abs(y)))
         }
     }

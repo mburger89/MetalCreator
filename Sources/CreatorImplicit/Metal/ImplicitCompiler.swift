@@ -62,8 +62,12 @@ public enum ImplicitCompiler {
         var tables: [Int32] = []
         var pool: [Float] = []
         var images: [Float] = []
+        /// Where each picture's pixels start in `images`: a picture a texture layer reads is appended once per tree (F20).
+        var textureImages: [GreyImage: Int32] = [:]
         /// Whether a layer of a texture was written, so the library carries `textureKnurl`.
         var usesTextures = false
+        /// The 7d-2 pattern pieces the tree's layers call (`TextureLibraryPiece`), emitted after the knurl library in `allCases` order.
+        var texturePieces: Set<TextureLibraryPiece> = []
         var variables = 0
         var registered: [ObjectIdentifier: (integers: Int, parameters: Int)] = [:]
 
