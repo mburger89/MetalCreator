@@ -30,7 +30,7 @@ struct GPUNoiseDiagnosticTests {
         return points + GPUFixtures.points
     }()
 
-    @Test(arguments: GPUEnginesUnderTest.names, names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names, names)
     func theNoisyFieldAgreesAtTheFixedPoints(_ engineName: String, _ name: String) async throws {
         let solid = try #require(GPUFixtures.all.first { $0.name == name }?.solid)
         let engine = try GPUEnginesUnderTest.engine(engineName)
@@ -54,7 +54,7 @@ struct GPUNoiseDiagnosticTests {
 
     /// The GPU mesh of a noisy fixture has only finite vertices and normals; if not, the first bad vertex, its neighbours in the mesh
     /// and the CPU's field at them.
-    @Test(arguments: GPUEnginesUnderTest.names, names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names, names)
     func theGPUMeshHasOnlyFiniteVertices(_ engineName: String, _ name: String) async throws {
         let solid = try #require(GPUFixtures.all.first { $0.name == name }?.solid)
         let engine = try GPUEnginesUnderTest.engine(engineName)

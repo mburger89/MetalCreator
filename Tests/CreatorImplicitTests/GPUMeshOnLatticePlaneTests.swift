@@ -44,7 +44,7 @@ struct GPUMeshOnLatticePlaneTests {
     /// ±2.98e-8 there and the mesh grew a ragged cap on the face (11,764 triangles against 10,288); the HLSL is `precise` since (spec D21 (7)).
     /// Native Metal's fast math gave +5.96e-8 at every such point (outside, like the CPU, but by rounding); its libraries are compiled with
     /// safe math and precise functions since 2026-10-23 (`MetalImplicitEngine.exactCompileOptions`), so it is exact by construction too.
-    @Test(arguments: GPUEnginesUnderTest.names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names)
     func theFieldIsExactlyTheCPUsOnTheBoundsFaces(_ engineName: String) async throws {
         let solid = try #require(Self.solids.first { $0.name == "noisy shell" }?.solid)
         let engine = try GPUEnginesUnderTest.engine(engineName)
@@ -58,7 +58,7 @@ struct GPUMeshOnLatticePlaneTests {
             """)
     }
 
-    @Test(arguments: GPUEnginesUnderTest.names, names)
+    @Test(.serialized, arguments: GPUEnginesUnderTest.names, names)
     func aSurfaceOnALatticePlaneMeshesFiniteAndLikeTheCPU(_ engineName: String, _ name: String) async throws {
         let fixture = try #require(Self.solids.first { $0.name == name })
         let (solid, resolution) = (fixture.solid, fixture.resolution)
