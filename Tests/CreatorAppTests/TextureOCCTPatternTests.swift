@@ -160,10 +160,21 @@ struct TextureOCCTPatternTests: TextureOCCTRigging {
             return
         }
         #expect(MeshTopology(triangles).isClosedManifold, "pattern \(pattern)")
+        // The same pass over the plain part: the texture must have changed the surface the mesher saw, or "closed" proves nothing about it.
+        let plain = rig.builder.add(MeshNode.self, ["preview resolution": .number(1)])
+        rig.builder.wire(rig.implicit, "implicit", to: plain, "implicit")
+        let plainReport = try await evaluate(rig.builder, plain.id, with: evaluator, images: images)
+        guard case .mesh(let plainPayload)? = plainReport.results[plain.id]?.outputs?["mesh"]?.items.first,
+              let plainMesh = plainPayload as? TriangleMesh else {
+            Issue.record("no plain mesh: \(String(describing: plainReport.results[plain.id]?.state))")
+            return
+        }
+        #expect(triangles.positions != plainMesh.positions || triangles.triangles != plainMesh.triangles,
+                "pattern \(pattern): the textured mesh is the plain part's")
     }
 
     @Test func editingAPatternsNumbersBakesNothing() async throws {
-                let (rig, images) = try await built(.blockTop, pattern: 1, ["size": .number(2), "depth": .number(-0.3)])
+        let (rig, images) = try await built(.blockTop, pattern: 1, ["size": .number(2), "depth": .number(-0.3)])
         var builder = rig.builder
         // A private evaluator and chart cache: the shared ones may drop the part or a chart under the other tests' load, which would read
         // as a bake. This test asks whether an edit bakes, so nothing but its own evaluations may touch them.

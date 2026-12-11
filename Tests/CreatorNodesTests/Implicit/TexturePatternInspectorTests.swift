@@ -11,7 +11,7 @@ struct TexturePatternInspectorTests {
         return try #require(TextureNode.inspector(for: node).first).controls
     }
 
-    @Test func theInspectorShowsOnlyTheActivePatternsRows() throws {
+    @Test func theInspectorSectionsShowOnlyTheActivePatternsRows() throws {
         let common: [InspectorControl] = [
             .note("Faces: none picked"), .button(title: "Pick Faces in View…", action: .pickTextureFaces),
             .button(title: "Clear Faces", action: .clearTextureFaces),

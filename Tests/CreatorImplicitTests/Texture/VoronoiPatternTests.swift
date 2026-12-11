@@ -92,7 +92,6 @@ struct VoronoiPatternTests {
         let result = TextureClosure.voronoi(size: 2, seed: 7, wall: 0.4, flank: 45 * degrees, cells: false, turns: (handleTurn, nil))
         #expect(result.pattern.cellsU == 31 && result.pattern.cellsV == nil)
         #expect(result.changes == [.size(handleTurn / 31)])
-        #expect(abs(handleTurn / 31 - 62.8319 / 31) < 1e-4)
         let random = SeededRandom(seed: 7, stream: 1)
         for index in 0..<200 {
             let (u, v) = (handleTurn * random.unit(at: 2 * index), 20 * random.unit(at: 2 * index + 1))

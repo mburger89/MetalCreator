@@ -39,7 +39,8 @@ struct TextureImageActionTests {
         #expect(app.document.graph.nodes[texture.id]?.inputValues[NodeSetting.image] == .image(.embedded(hash)))
         #expect(app.document.undoName == "Choose Image")
         await app.settle()
-        #expect(app.document.results[texture.id]?.state != .error(TextureWording.noPicture))
+        // No face is picked here, so the node still errors, but with the check after the picture's (V13): the picture was accepted.
+        #expect(app.document.results[texture.id]?.state == .error(TextureWording.noFaces))
     }
 
     @Test func theInspectorOffersThePictureButtons() async throws {

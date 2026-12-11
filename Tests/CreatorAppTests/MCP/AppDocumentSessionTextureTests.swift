@@ -27,12 +27,12 @@ extension AppDocumentSessionTests {
 
     @Test func setFileRefusesANodeThatHoldsNoFile() async throws {
         var builder = GraphBuilder()
-        let box = builder.add(OutputNode.self)
+        let output = builder.add(OutputNode.self)
         let (_, _, core) = await rig(builder.graph)
         let url = temporaryURL("mcp-nofile.png")
         defer { try? FileManager.default.removeItem(at: url) }
         try AppTestImages.png().write(to: url)
-        let result = try await call(core, "set_file", .object(["node": .string(box.id.rawValue.uuidString), "path": .string(url.path)]))
+        let result = try await call(core, "set_file", .object(["node": .string(output.id.rawValue.uuidString), "path": .string(url.path)]))
         #expect(result.isError)
         #expect(String(describing: result.result).contains(
             "Only an Image Field, a Texture, an Import Mesh, an Import Model or an Import KiCad Board node holds a file."))

@@ -103,7 +103,12 @@ struct ImagePatternTests {
         let typed = pattern(try corner(), width: 5, rotation: 90 * degrees, tiled: true)
         let result = TextureClosure.image(typed, turns: (2 * Double.pi * 10, nil))
         // Rotated a quarter, u runs along the picture's height (H/W = 1 for a square picture: the same size).
-        #expect(result.changes == [.size(62.8319 / 13)] || result.changes.count == 1)
+        #expect(result.changes.count == 1, "a quarter turn is already a multiple of 90°: only the size changes")
+        guard case .size(let size)? = result.changes.first else {
+            Issue.record("expected a size change, got \(result.changes)")
+            return
+        }
+        #expect(abs(size - 62.8319 / 13) < 1e-4)
         let wide = try #require(GreyImage(width: 4, height: 2, pixels: [UInt16](repeating: 100, count: 8)))
         let half = TextureClosure.image(pattern(wide, width: 5, rotation: 90 * degrees, tiled: true), turns: (31.4159, nil))
         // periods (H/W, 1) = (0.5, 1): 31.4159 / (0.5 · 5) = 12.57 → 13 cells, width 31.4159 / (13 · 0.5).

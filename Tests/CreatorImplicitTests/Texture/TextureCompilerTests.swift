@@ -169,7 +169,7 @@ struct TextureCompilerTests {
 
     private static var imageNames: [String] { TextureFixtures.patternAll.filter { $0.name.hasPrefix("image") }.map(\.name) }
 
-    @Test(arguments: TextureFixtures.patternAll.filter { $0.name.hasPrefix("image") }.map(\.name))
+    @Test(arguments: imageNames)
     func anImageCompilesToMSLAndHLSL(_ name: String) throws {
         let solid = try #require(TextureFixtures.patternAll.first { $0.name == name }?.solid)
         guard case .texture(_, let layers) = solid else {
