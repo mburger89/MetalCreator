@@ -271,3 +271,43 @@ What 7d-1 built where it differs from, or adds to, the text above. The plan's ru
 
 - **texture-1c** measured 2.23 s for 1,584,640 samples on a Mac with 12 cores (release, load under 8), under the 3 s estimate (R4 expected about 10 s; P1's fast projection made the difference), so the budget stands. texture-1 (11.9 ms), texture-1e (11.6 ms) and texture-1x (9.3 s, peak 867 MB) met their budgets too. texture-1 measures a pitch edit on one evaluator: a new evaluator rebuilds the solid, and a chart is keyed by its solid, so it bakes again (2.3 s).
 - **Mesh-allowance factor.** Task 7 measured none: the GPU agreement fixtures met D15's mesh allowance, so `GPUFixtures.meshMarginal` is unchanged.
+
+## Errata (7d-2, 2026-12-10)
+
+What 7d-2 built (the Hex, Voronoi, Image and Field patterns) where it differs from, or adds to, the text above. The plan's rulings are V1 to V16 and the pre-flight rulings F1 to F21
+(`docs/superpowers/plans/2026-12-10-7d-2-texture-patterns.md`); the rest were made while building.
+
+### The plan's rulings as built
+
+- **V1. No version bump.** `TextureNode.typeVersion` stays 1, there is no migration and the file format stays 22. Every new socket has a default (`field` is optional), a stored `pattern` 0 still means Knurl, and no `ConstantValue` kind is added (the picture is the existing `.image` under `NodeSetting.image`).
+- **V2. The sockets.** In §5.1's order with `margin` last: `style` (0 Ridges, 1 Cells), `wall` (0.3 mm, 0.05 to 10), `flank` (45 degrees, 10 to 80), `seed`, `rotation`, `tile`, `offsetU`, `offsetV` and an optional `field`. Out-of-range `wall` and `flank` are refused in words, a non-finite `rotation` or offset is refused ("“rotation” must be a finite number."). Hex refuses `wall >= size` ("“wall” must be less than “size”."), Voronoi `wall >= 0.8 x size` (F6).
+- **V3. The wall relief** is written without division: Ridges `K = sgn(D) min(|D|, max(0, |D| + tan(phi)(wall/2 - w)))`, Cells `K = sgn(D) min(|D|, max(0, tan(phi)(w - wall/2)))`. It equals §5.2's clamp form, gives 0 at depth 0, and is 1-Lipschitz in the depth (`WallRelief`).
+- **V4. Hex geometry.** Regular hexagons, `size` across the flats, the pointy side along u before `rotation`; w is the exact distance to the cell's border, closed form, so §6's "seed table" is not needed for Hex.
+- **V5. Closing a lattice.** Hex snaps `rotation` to the 0 or 90 degree class (it repeats every 60 degrees) and a tiled Image snaps to the nearest multiple of 90 degrees, where T20 says the nearer of 0 and 90 for both (a picture typed at 180 degrees is not turned upside down). One periodic coordinate changes the size to `C / (N k)`; two scale each coordinate (a torus), with a note naming the scales. No note under 1e-6 mm or 1e-9 rad.
+- **V6. Voronoi seeding** replaces §5.2's and T20's "seeds copied across the cut as `VoronoiSeeds+Mapping` does" and §6's seed table: the seeds are a jittered grid of pitch `size` (jitter 0.8) hashed in the shader from `SeededRandom(seed:purpose: .textureVoronoi)` ("TxVoro_1"), the cell index taken modulo the whole number of cells round a periodic face, w over 5 x 5 cells capped at 0.4 x `size`. The seeds repeat exactly across the cut, on the CPU, Metal and HLSL alike. The mean cell size moves by under half a cell per turn.
+- **V7. Image.** Read at `R(-rotation)(sigma u - offsetU, sigma v - offsetV)` in millimetres, width `size`, height by the aspect, white 1, row 0 along +v. Untiled, T10's "outside the picture 0" is a window falling from 1 to 0 over one pixel outside it (a hard cut would be a step wherever the edge pixels are not black, which breaks T19). **Differs from T20 ("an untiled Image doesn't wrap")**: an untiled picture on a periodic face wraps `sigma u - offset` into one turn about its offset, and one whose footprint (fade included) doesn't fit in the turn is refused: "The picture doesn't fit round the face; make “size” smaller or tile it." (`ImagePattern.fits`).
+- **V8. Field.** `h = clamp(F(p), 0, 1)`, F graded by `ImplicitGrading.make(... named: "field")` so its warnings are kept; it reads no chart coordinates, but the chart still bakes for the mask and the margin.
+- **V9. GPU parity.** All four patterns run on the CPU, Metal and HLSL, held by the agreement suites. A layer's header is 7d-1's 13 integers then the pattern's; `TextureLibraryPiece`s are emitted only when used, after 7d-1's library, and no 7d-1 `MetalSourceDigests` entry changed. **Differs from T14**, which allows the style in source: `style`, `tile`, the seed, the closure numbers and the picture are all buffer values.
+- **V10. Handedness.** `TextureChart.handedness` (+1 or -1), the majority sign of `(grad u x grad v) . grad depth` over the live cells, and every pattern reads `u' = handedness x sigma u x u`. **This fixes 7d-1's knurl**: a Diagonal knurl on a mirrored face came out with the wrong hand (Straight and Diamond are symmetric); a saved Diagonal knurl on such a face changes hand. Measured on OpenCascade: a box's top +1, **a box's bottom -1 and a rod's side -1** (mirrored), pinned by the picture tests.
+- **V11. The Lipschitz bound** keeps R8's form per layer, `D (L_M + 1.5 L_b / margin) + L_D + P L_uv + F`, with `P = max(sigma)` (Knurl), `tan(flank) max(sigma)` (Hex, Voronoi), `D (sqrt 2 + (tiled ? 0 : 1)) / pixel x max(sigma)` (Image), and for Field `P = 0` and `F = D x field.slope`.
+- **V12. The finest detail (T12).** Hex and Voronoi: `min(wall, D / tan flank) / max(sigma)`; Image: `pixel / max(sigma)`; Field none. **Depth 0 gives no finest detail** (nothing is relieved), as built in Task 3.
+- **V13. The order of the checks** amends §5.5's: the body (moved, then T17), the pattern choice, the numbers (`size`, `margin`, then the pattern's own; **a `size <= 0` is refused for every pattern**), the source ("Choose a picture for the texture." or "Wire a field into Field.", then the picture's load errors), the faces, depth 0 (the body unchanged, no chart), then per chart the fit of an untiled picture and Hex's wall against the closed size. R1's "isn't available yet" error and `TextureWording.notYet` are gone.
+- **V14. The inspector** shows the common rows (faces, pattern, depth) then only the active pattern's rows, `margin`, and a note (the pattern's size line, then R15's help); Field has no row of its own, the field comes by wire. **Differs from §5.1**, which says the filtering is by `inputs(for: node)`: the canvas shows every socket of the Texture node, and only the inspector filters.
+- **V15. MCP (T16).** The existing `set_file` tool also takes a Texture node (through `AppModel.setImageFile`); there is no new tool.
+- **V16. The texture-2 fixture** is `HexPlate`: Rectangle 60 x 40, Extrude 10, To Implicit 0.01 mm, Texture (Hex, Ridges, size 4, wall 0.6, flank 45, depth +0.5, margin 1) on the top face, Mesh export 0.1 mm. The default run checks a 16 x 12 x 4 copy at preview.
+
+### The pre-flight rulings that changed behaviour
+
+- **F6.** Voronoi refuses `wall >= 0.8 x size`, and Hex re-checks `wall < size` against the size the closure used.
+- **F20.** A picture is stored once per tree: layers showing the same picture share its offset in the generator's `images` buffer.
+- **F21.** `TextureWording.detail` prints a finest detail under 0.01 mm with enough decimals to be nonzero.
+
+### Rulings made while building
+
+- **Depth 0 gives no finest detail** (Task 3, V12 above); **a size <= 0 is refused for every pattern** (Task 6, V13); **an untiled picture that doesn't fit round a periodic face is refused** (Task 6, V7).
+- **The box bottom and the rod side measure as mirrored** (handedness -1), the box top as not (Task 7, V10).
+
+### Measured
+
+- **texture-2**: budget 30 s (§7). Result: not yet measured; it needs an idle Mac and is recorded in `docs/verification/performance.md`, "Surface textures (7d-2)".
+- **Mesh-allowance factor.** Tasks 2 to 5 measured none: the GPU agreement fixtures for the four patterns met D15's mesh allowance, so `GPUFixtures.meshMarginal` is unchanged.
