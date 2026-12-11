@@ -55,6 +55,26 @@ struct HLSLMeshingTests {
         #expect(await engine.meshCompileCount == 8, "sample and place for the box; clear, classify, number and emit shared")
     }
 
+    /// The meshing pipelines are bounded, least recently used first (2026-12-11: the cache grew with every shape the mesh agreement suite made).
+    @Test func theMeshPipelineCacheKeepsTheLimitAndDropsTheLeastRecentlyUsed() async throws {
+        let engine = try #require(GPUEnginesUnderTest.makeHLSL())
+        await engine.setMeshPipelineLimit(6)
+        let shapes: [ImplicitSolid] = [ImplicitFixtures.sphere, ImplicitFixtures.box, ImplicitFixtures.cylinder]
+        for solid in shapes {
+            _ = try await engine.meshBricks(try await engine.compile(solid), try await Self.request(solid, resolution: 0.8)) { _ in }
+            #expect(await engine.meshPipelineCache.count <= 6)
+        }
+        #expect(await engine.meshPipelineCache.count == 6)
+        let compiled = await engine.meshCompileCount
+        let cylinder = ImplicitFixtures.cylinder
+        _ = try await engine.meshBricks(try await engine.compile(cylinder), try await Self.request(cylinder, resolution: 0.8)) { _ in }
+        #expect(await engine.meshCompileCount == compiled, "the most recent shape is still cached")
+        let sphere = ImplicitFixtures.sphere
+        _ = try await engine.meshBricks(try await engine.compile(sphere), try await Self.request(sphere, resolution: 0.8)) { _ in }
+        #expect(await engine.meshCompileCount > compiled, "the first shape was dropped, so it compiles again")
+        #expect(await engine.meshPipelineCache.count == 6)
+    }
+
     // MARK: The limits (as `MetalMeshingLimitsTests` for Metal; the comparisons are of sets, the order being the threads' on both engines)
 
     struct Job {

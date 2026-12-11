@@ -9,7 +9,8 @@ import Testing
 /// of the simplex lattice's boundaries, besides a lattice of the mesher's spacing (shifted off the origin, where x = -y and z = 0 sit on a boundary). Not *on* a boundary: the kernel radius 0.6 makes the
 /// noise jump there by about 2e-3, so which side a point falls on is a rounding (measured on Metal at (6.001, -0.001, 3.0): 1.8e-3). When this fails on a CI engine its message is
 /// the diagnosis.
-@Suite(.enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
+/// Serialized, as `GPUMeshAgreementTests`: one case at a time, so the meshes of every case are not in memory at once.
+@Suite(.serialized, .enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
 struct GPUNoiseDiagnosticTests {
     static let names = ["noisy shell", "noisy smooth union"]
 

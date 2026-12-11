@@ -6,7 +6,8 @@ import Testing
 /// on D3D12 the noisy shell's outer surface is the bounds face x = -8, where the field is 0 give or take an ulp, so the place kernel met
 /// an edge whose re-evaluated ends were equal, `fa / (fa - fb)` was ±inf or NaN, and a vertex had z = -inf and a zero normal).
 /// The meshes have only finite vertices and normals, and agree with the CPU's.
-@Suite(.enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
+/// Serialized, as `GPUMeshAgreementTests`: one case at a time, so the meshes of every case are not in memory at once.
+@Suite(.serialized, .enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
 struct GPUMeshOnLatticePlaneTests {
     /// Boxes with sharp edges and faces on the bounds, meshed at voxel sizes that divide them, so the faces are lattice planes and the
     /// samples there are exactly 0; and the noisy shell, whose outer surface is the box's face.

@@ -20,7 +20,12 @@ import Testing
 /// is 5e-4 mm at 4 m, so D13's 1e-4 mm cannot hold for a far part (`MetalMeshingLimitsTests` checks that one's bounds to 1 mm).
 /// The normals (dot product at least 0.9999 on the same samples, 0.999 whole) and the enclosed volume (1e-3, and positive: a
 /// reversed winding is negative) are held too, because `MeshTopology` sees neither an inverted normal nor an inside-out mesh.
-@Suite(.enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
+///
+/// Serialized: the parameterized tests have one case per fixture, and Swift Testing runs the cases at once; each holds its fixture, a
+/// CPU mesh, a GPU mesh and their sample arrays, so all of them in flight together needed more than 12 GB (the 2026-12-11 CI failure:
+/// the Linux process was killed, the Windows target ran to the job's limit). The GPU work is on one device and serial anyway, so
+/// running one case at a time costs little wall time.
+@Suite(.serialized, .enabled(if: !GPUEnginesUnderTest.names.isEmpty, "needs a GPU engine: \(GPUEnginesUnderTest.unavailableReason)"))
 struct GPUMeshAgreementTests {
     /// Errata D13: vertices within 1e-4 mm after the snap.
     static let vertexTolerance: Float = 1e-4
@@ -59,7 +64,19 @@ struct GPUMeshAgreementTests {
 
     /// The fixtures that make a surface. (The GPU suite's "implicit leaf" offsets a ball by its own distance and has none, and an
     /// "empty …" fixture is an empty combination, which meshing refuses: `ImplicitMeshingError.empty`.)
-    static let names = GPUFixtures.all.map(\.name).filter { $0 != "implicit leaf" && !$0.hasPrefix("empty") }
+    /// Texture pattern fixtures left out of the mesh comparison, to keep the suite's size: one mesh case per pattern family (hex cells,
+    /// voronoi cells, image, field) plus the mixed tree and the diagonal knurl stay in. The shader pieces they share are the same code
+    /// `GPUAgreementTests` checks on every one of them, point by point.
+    static let meshExcluded: Set<String> = [
+        "hex ridges, plate", "hex ridges, torus", "hex ridges flank 80 margin 0.1, plate",
+        "voronoi ridges, plate", "voronoi cells, cylinder", "voronoi ridges, torus", "voronoi ridges flank 80 margin 0.1, plate",
+        "image untiled, plate", "image tiled, cylinder", "image untiled, mirrored plate", "image on two layers, plate",
+        "field noise, plate",
+    ]
+
+    static let names = GPUFixtures.all.map(\.name).filter {
+        $0 != "implicit leaf" && !$0.hasPrefix("empty") && !meshExcluded.contains($0)
+    }
 
     /// A voxel size off the lattice's round numbers, so no sample lands on a surface, about 60 voxels across the fixture. Coarser
     /// than that the Newton step lands on the kinks of a shell or a noisy field, where its gradient is small and it amplifies the
